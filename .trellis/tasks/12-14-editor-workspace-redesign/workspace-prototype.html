@@ -1,0 +1,2557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPG Script Tool — 变量关系与地图事件工作台</title>
+<style>
+  :root {
+    --bg-canvas: #F7F9FB;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F8FAFC;
+    --bg-hover: #F1F5F9;
+    --bg-active: #EBF5F0;
+
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --border-active: #136F52;
+
+    --ink: #0F172A;
+    --ink-secondary: #475569;
+    --ink-muted: #94A3B8;
+
+    --brand: #136F52;
+    --brand-hover: #0F5942;
+    --brand-soft: #EBF5F0;
+    --brand-border: #A7D7C5;
+
+    --op-set: #0D9488;
+    --op-add: #D97706;
+    --op-get: #2563EB;
+    --op-cond: #D97706;
+    --op-te: #7C3AED;
+
+    --font-sans: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  button { cursor: pointer; }
+
+  #app {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Top Bar (48px, crisp white) ── */
+  .topbar {
+    height: 48px;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .brand-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .topbar-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .project-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .nav-tabs {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    gap: 4px;
+    margin-left: 6px;
+  }
+
+  .nav-tab {
+    border: none;
+    background: transparent;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    position: relative;
+    white-space: nowrap;
+    transition: color 0.12s ease;
+  }
+
+  .nav-tab:hover { color: var(--ink); }
+
+  .nav-tab.active {
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  .nav-tab.active::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 0;
+    height: 2px;
+    background: var(--brand);
+    border-radius: 2px 2px 0 0;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn-ghost {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+
+  .btn-ghost:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  .btn-primary {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--brand);
+    background: var(--brand);
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background 0.12s;
+  }
+
+  .btn-primary:hover { background: var(--brand-hover); }
+
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0 4px;
+    line-height: 1.5;
+  }
+
+  .readonly-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    padding-left: 4px;
+    white-space: nowrap;
+  }
+
+  /* ── Main Workspace Area ── */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── View 1: Graph View ── */
+  .graph-stage {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-canvas);
+    overflow: hidden;
+  }
+
+  .stage-subheader {
+    height: 52px;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .stage-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .search-box {
+    position: relative;
+    width: 220px;
+    max-width: 100%;
+  }
+
+  .search-box svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+
+  .search-input {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px 0 30px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    font-size: 12.5px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.12s;
+  }
+
+  .search-input:focus { border-color: var(--brand); }
+  .search-input::placeholder { color: var(--ink-muted); }
+
+  .graph-viewport {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+    background-color: var(--bg-canvas);
+    background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+    background-size: 18px 18px;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .graph-viewport.panning { cursor: grabbing; }
+
+  .graph-world {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+  }
+
+  .graph-col-label {
+    position: absolute;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    pointer-events: none;
+  }
+
+  .graph-svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2400px;
+    height: 1600px;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .g-edge {
+    fill: none;
+    stroke: #CBD5E1;
+    stroke-width: 1.35;
+    transition: stroke 0.15s, stroke-width 0.15s, opacity 0.15s;
+  }
+
+  .g-edge.active {
+    stroke: var(--brand);
+    stroke-width: 2;
+  }
+
+  .g-edge.dimmed {
+    opacity: 0.35;
+  }
+
+  .g-node {
+    position: absolute;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.12s, background-color 0.12s, opacity 0.15s;
+  }
+
+  .g-node:hover {
+    border-color: #94A3B8;
+  }
+
+  .g-node.active {
+    background: var(--brand-soft);
+    border: 1.5px solid var(--brand);
+  }
+
+  .g-node.connected {
+    background: var(--brand-soft);
+    border: 1.5px solid var(--brand);
+  }
+
+  .g-node.dimmed {
+    opacity: 0.42;
+  }
+
+  .g-node-var {
+    width: 256px;
+    height: 48px;
+  }
+
+  .g-node-var-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .g-node-var-icon {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  .g-node.active .g-node-var-icon,
+  .g-node.connected .g-node-var-icon {
+    color: var(--brand);
+  }
+
+  .g-node-var-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .g-node.active .g-node-var-name {
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  .g-node-count {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+
+  .g-node.active .g-node-count {
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  .g-node-src {
+    width: 232px;
+    height: 54px;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .g-node-src-icon {
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .g-node.connected .g-node-src-icon,
+  .g-node.active .g-node-src-icon {
+    color: var(--brand);
+  }
+
+  .g-node-src-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .g-node-src-type {
+    font-size: 11px;
+    color: var(--ink-muted);
+    line-height: 1.3;
+  }
+
+  .g-node.connected .g-node-src-type,
+  .g-node.active .g-node-src-type {
+    color: var(--brand);
+  }
+
+  .g-node-src-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .g-node.connected .g-node-src-name,
+  .g-node.active .g-node-src-name {
+    color: var(--brand);
+  }
+
+  .graph-stage.compact-graph .g-node-var {
+    width: 216px;
+    height: 42px;
+    padding: 0 11px;
+  }
+
+  .graph-stage.compact-graph .g-node-src {
+    width: 208px;
+    height: 50px;
+    padding: 0 11px;
+  }
+
+  /* Subtle floating graph controls (bottom-left) */
+  .graph-controls {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 3px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    z-index: 4;
+  }
+
+  .gc-btn {
+    height: 26px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-size: 11.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .gc-btn:hover { background: var(--bg-hover); color: var(--ink); }
+  .gc-btn.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+
+  .gc-sep {
+    width: 1px;
+    height: 14px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+
+  /* ── Right Inspector (372px fixed) ── */
+  .inspector {
+    width: 372px;
+    min-width: 0;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .inspector-head {
+    padding: 16px 16px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .inspector-title-wrap { min-width: 0; }
+
+  .inspector-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  .inspector-meta {
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .link-btn {
+    border: none;
+    background: transparent;
+    color: var(--brand);
+    font-size: 12px;
+    padding: 0;
+  }
+
+  .link-btn:hover { text-decoration: underline; }
+
+  .inspector-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .section-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .section-sub {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mini-select {
+    height: 28px;
+    padding: 0 22px 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    font-size: 12px;
+    color: var(--ink-secondary);
+    outline: none;
+  }
+
+  .mini-select:focus { border-color: var(--brand); }
+
+  .ref-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ref-group {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-surface);
+  }
+
+  .ref-group-head {
+    padding: 7px 12px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--ink-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ref-group-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ref-group-title strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .ref-item {
+    padding: 9px 12px;
+    border-bottom: 1px solid #F1F5F9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .ref-item:last-child { border-bottom: none; }
+  .ref-item:hover { background: var(--bg-subtle); }
+  .ref-item.active { background: var(--brand-soft); }
+
+  .ref-item-main {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .ref-item-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+
+  .ref-line-num {
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .op-text {
+    font-weight: 600;
+    font-size: 11.5px;
+  }
+  .op-text.set { color: var(--op-set); }
+  .op-text.add { color: var(--op-add); }
+  .op-text.get { color: var(--op-get); }
+  .op-text.cond { color: var(--op-cond); }
+  .op-text.te { color: var(--op-te); }
+
+  .ref-code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ref-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--ink);
+  }
+
+  .jump-pill {
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 5px;
+    border: 1px solid var(--brand-border);
+    background: var(--bg-surface);
+    color: var(--brand);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .jump-pill:hover { background: var(--brand-soft); }
+
+  /* Code Context Preview */
+  .ctx-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-surface);
+  }
+
+  .ctx-head {
+    padding: 7px 12px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .ctx-lines {
+    padding: 6px 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-x: auto;
+  }
+
+  .ctx-line {
+    display: flex;
+    padding: 1px 12px;
+    white-space: pre;
+  }
+
+  .ctx-line.active {
+    background: var(--brand-soft);
+    border-left: 2px solid var(--brand);
+    padding-left: 10px;
+  }
+
+  .ctx-ln {
+    width: 24px;
+    flex-shrink: 0;
+    color: var(--ink-muted);
+    text-align: right;
+    margin-right: 12px;
+    user-select: none;
+  }
+
+  .ctx-code { color: var(--ink); }
+  .ctx-line.muted .ctx-code { color: var(--ink-muted); }
+
+  /* ── View 2: Events / Script Editor (GB Studio flat sidebar + Dialogic 2 compact rows) ── */
+  .events-layout {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .source-sidebar {
+    width: 248px;
+    flex-shrink: 0;
+    background: var(--bg-subtle);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-head {
+    height: 52px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-surface);
+    flex-shrink: 0;
+  }
+
+  .sidebar-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 8px;
+  }
+
+  .sidebar-group-title {
+    padding: 8px 8px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .sidebar-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    color: var(--ink-secondary);
+    margin-bottom: 2px;
+    transition: background 0.1s, color 0.1s;
+  }
+
+  .sidebar-item:hover { background: var(--bg-hover); color: var(--ink); }
+
+  .sidebar-item.active {
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  .sidebar-item-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .sidebar-item-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sidebar-item-meta {
+    font-size: 11px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  .sidebar-item.active .sidebar-item-meta { color: var(--brand); }
+
+  .script-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .script-header {
+    padding: 14px 22px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    flex-shrink: 0;
+  }
+
+  .script-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .sheet-subtitle {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    margin-top: 2px;
+  }
+
+  .page-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .page-tab {
+    border: none;
+    background: transparent;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+    border-bottom: 2px solid transparent;
+  }
+
+  .page-tab:hover { color: var(--ink); }
+  .page-tab.active {
+    color: var(--brand);
+    font-weight: 600;
+    border-bottom-color: var(--brand);
+  }
+
+  .script-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 22px 24px;
+    background: var(--bg-canvas);
+  }
+
+  .page-hint {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Dialogic 2 compact script list */
+  .script-list {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .script-line {
+    border-bottom: 1px solid #F1F5F9;
+  }
+
+  .script-line:last-child { border-bottom: none; }
+
+  .script-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    cursor: pointer;
+    position: relative;
+    border-left: 3px solid transparent;
+    transition: background 0.1s;
+  }
+
+  .script-row:hover { background: var(--bg-subtle); }
+  .script-row.active { background: var(--brand-soft); }
+
+  .script-row.op-set { border-left-color: var(--op-set); }
+  .script-row.op-add { border-left-color: var(--op-add); }
+  .script-row.op-get { border-left-color: var(--op-get); }
+  .script-row.op-cond { border-left-color: var(--op-cond); }
+  .script-row.op-te { border-left-color: var(--op-te); }
+  .script-row.op-ctx { border-left-color: #E2E8F0; }
+
+  .cont-mark {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-right: -4px;
+    flex-shrink: 0;
+  }
+
+  .row-ln {
+    width: 24px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  .row-op {
+    width: 44px;
+    font-size: 11.5px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .var-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--brand-border);
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .var-chip:hover { background: #DCF0E6; }
+
+  .row-summary {
+    font-size: 12.5px;
+    color: var(--ink);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .row-raw {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 340px;
+  }
+
+  .row-ctx-text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  /* Inline Editor Drawer (Dialogic 2 focused row expansion) */
+  .inline-editor {
+    background: #FAFCFB;
+    border-top: 1px solid var(--border);
+    padding: 12px 14px 12px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .inline-editor-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cmd-input {
+    flex: 1;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .cmd-input:focus { border-color: var(--brand); }
+
+  .inline-editor-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .preset-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .preset-btn {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    font-size: 11.5px;
+  }
+
+  .preset-btn:hover { background: var(--bg-hover); color: var(--ink); }
+
+  /* ── Bottom Status Bar (28px) ── */
+  .statusbar {
+    height: 28px;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+  }
+
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* ── Modals ── */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.28);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    width: 440px;
+    max-width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+    overflow: hidden;
+  }
+
+  .modal-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .modal-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    margin-bottom: 4px;
+  }
+
+  .field-input, .field-select {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .field-input:focus, .field-select:focus { border-color: var(--brand); }
+  .field-input:disabled { background: var(--bg-subtle); color: var(--ink-muted); cursor: not-allowed; }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .code-preview {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink);
+    word-break: break-all;
+  }
+
+  .modal-foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* Command Palette */
+  .palette-list {
+    max-height: 280px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+  }
+
+  .palette-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    border-bottom: 1px solid #F1F5F9;
+  }
+
+  .palette-item:hover { background: var(--brand-soft); }
+  .palette-item-tag {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 42px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s, transform 0.16s;
+    z-index: 60;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .empty-tip {
+    padding: 20px 12px;
+    text-align: center;
+    color: var(--ink-muted);
+    font-size: 12px;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 1080px) {
+    .inspector { width: 300px; }
+    .source-sidebar { width: 210px; }
+    .readonly-pill { display: none; }
+    .row-raw { max-width: 180px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L3 7l9 5 9-5-9-5z" fill="#6366F1"/>
+          <path d="M3 12l9 5 9-5" stroke="#4F46E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 17l9 5 9-5" stroke="#818CF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>RPG Script Tool</span>
+      </div>
+      <span class="topbar-sep"></span>
+      <div class="project-name">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+        </svg>
+        <span>sample_project</span>
+      </div>
+      <nav class="nav-tabs" aria-label="主视图">
+        <button id="tab-graph" class="nav-tab active" data-view="graph">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/>
+            <rect x="15" y="3" width="6" height="6" rx="1"/><path d="M9 6h6M9 6v12h6"/>
+          </svg>
+          <span>关系图</span>
+        </button>
+        <button id="tab-events" class="nav-tab" data-view="events">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/>
+          </svg>
+          <span>地图事件</span>
+        </button>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button id="btn-palette" class="btn-ghost" title="快速跳转 (Ctrl+K)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <span>跳转</span>
+        <span class="kbd">Ctrl+K</span>
+      </button>
+      <button id="btn-open-new-flag" class="btn-ghost">+ 登记变量</button>
+      <span class="readonly-pill">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        样例预览 · 不写入工程
+      </span>
+    </div>
+  </header>
+
+  <!-- View 1: Graph + Inspector -->
+  <main id="view-graph" class="workspace">
+    <section class="graph-stage">
+      <div class="stage-subheader">
+        <div class="stage-title">变量与引用位置</div>
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <input id="graph-search" class="search-input" type="text" placeholder="搜索变量">
+        </div>
+      </div>
+      <div id="graph-viewport" class="graph-viewport">
+        <div id="graph-world" class="graph-world">
+          <div id="col-label-var" class="graph-col-label" style="left:36px;top:16px;">变量</div>
+          <div id="col-label-src" class="graph-col-label" style="left:416px;top:16px;">引用位置</div>
+          <svg id="graph-svg" class="graph-svg"></svg>
+          <div id="graph-nodes"></div>
+        </div>
+        <div class="graph-controls">
+          <button id="btn-only-connected" class="gc-btn">仅看关联</button>
+          <span class="gc-sep"></span>
+          <button id="btn-zoom-out" class="gc-btn" title="缩小">−</button>
+          <span id="zoom-label" style="font-size:11px;color:var(--ink-muted);padding:0 4px;">100%</span>
+          <button id="btn-zoom-in" class="gc-btn" title="放大">+</button>
+          <span class="gc-sep"></span>
+          <button id="btn-reset-view" class="gc-btn">重置视图</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <div class="inspector-head">
+        <div class="inspector-title-wrap">
+          <div id="insp-title" class="inspector-title">大冒险出现</div>
+          <div id="insp-meta" class="inspector-meta"></div>
+        </div>
+        <button id="btn-open-cmdgen" class="btn-primary">
+          <span>&lt;/&gt;</span>
+          <span>生成命令</span>
+        </button>
+      </div>
+      <div class="inspector-body">
+        <div>
+          <div class="section-bar">
+            <div id="ref-count-label" class="section-label">引用 3 / 3</div>
+            <div class="filter-row">
+              <select id="filter-source" class="mini-select" aria-label="筛选来源">
+                <option value="all">全部来源</option>
+                <option value="map">地图事件</option>
+                <option value="ce">公共事件</option>
+                <option value="js">脚本 JS</option>
+              </select>
+              <select id="filter-op" class="mini-select" aria-label="筛选操作">
+                <option value="all">全部操作</option>
+                <option value="set">赋值</option>
+                <option value="add">累加</option>
+                <option value="get">读取</option>
+                <option value="cond">条件</option>
+                <option value="te">TE</option>
+              </select>
+            </div>
+          </div>
+          <div id="ref-groups" class="ref-groups"></div>
+        </div>
+
+        <div>
+          <div class="section-bar">
+            <div class="section-label">脚本上下文</div>
+            <div id="ctx-status" class="section-sub">第 4 行 · 只读</div>
+          </div>
+          <div class="ctx-box">
+            <div class="ctx-head">
+              <span id="ctx-file-name">MyQuest.js</span>
+              <button id="btn-copy-ctx-line" class="btn-ghost" style="height:24px;padding:0 8px;font-size:11.5px;">复制本行</button>
+            </div>
+            <div id="ctx-lines" class="ctx-lines"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- View 2: Map Events / Script Sheet -->
+  <main id="view-events" class="workspace hidden">
+    <div class="events-layout">
+      <aside class="source-sidebar">
+        <div class="sidebar-head">
+          <span class="stage-title" style="font-size:13px;">事件与脚本</span>
+          <span id="sidebar-total" class="section-sub">4 个来源</span>
+        </div>
+        <div id="sidebar-list" class="sidebar-list"></div>
+      </aside>
+      <section class="script-main">
+        <div class="script-header">
+          <div class="script-header-top">
+            <div>
+              <div id="sheet-title" class="sheet-title">主城 / 村民A</div>
+              <div id="sheet-subtitle" class="sheet-subtitle">data/Map001.json · Event #1 · 确定键触发</div>
+            </div>
+            <div id="sheet-actions" style="display:flex;align-items:center;gap:8px;"></div>
+          </div>
+          <div id="page-tabs" class="page-tabs"></div>
+        </div>
+        <div class="script-body">
+          <div id="page-hint" class="page-hint"></div>
+          <div id="script-list" class="script-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Status Bar -->
+  <footer class="statusbar">
+    <div id="status-left" class="status-left"></div>
+    <div id="status-right"></div>
+  </footer>
+</div>
+
+<!-- Modal: Command Generator -->
+<div id="modal-cmdgen" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>生成脚本命令</span>
+      <button class="icon-btn" data-close-modal aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="field-label" for="gen-flag">变量名</label>
+        <select id="gen-flag" class="field-select"></select>
+      </div>
+      <div class="field-grid">
+        <div>
+          <label class="field-label" for="gen-op">操作类型</label>
+          <select id="gen-op" class="field-select">
+            <option value="set">$hypmod.set (赋值)</option>
+            <option value="add">$hypmod.add (累加)</option>
+            <option value="get">$hypmod.get (读取)</option>
+            <option value="te">\TE 条件注释</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="gen-val">数值</label>
+          <input id="gen-val" class="field-input" type="number" value="1">
+        </div>
+      </div>
+      <div>
+        <div class="field-label">命令预览</div>
+        <div id="gen-preview" class="code-preview"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" data-close-modal>取消</button>
+      <button id="btn-copy-gen" class="btn-primary">复制命令</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Register New Variable -->
+<div id="modal-new-flag" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>登记新变量</span>
+      <button class="icon-btn" data-close-modal aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="field-label" for="new-flag-name">变量名称</label>
+        <input id="new-flag-name" class="field-input" type="text" placeholder="例如：夜晚潜入完成">
+      </div>
+      <div>
+        <label class="field-label" for="new-flag-desc">备注（可选）</label>
+        <input id="new-flag-desc" class="field-input" type="text" placeholder="说明用途或触发阶段">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" data-close-modal>取消</button>
+      <button id="btn-confirm-new-flag" class="btn-primary">确认登记</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Safe Rename -->
+<div id="modal-rename" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>安全改名</span>
+      <button class="icon-btn" data-close-modal aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="rename-hint" style="font-size:12px;color:var(--ink-secondary);"></div>
+      <div>
+        <label class="field-label" for="rename-new">新变量名称</label>
+        <input id="rename-new" class="field-input" type="text">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" data-close-modal>取消</button>
+      <button id="btn-confirm-rename" class="btn-primary">应用改名</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Quick Jump Palette (Ctrl+K) -->
+<div id="palette-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card" style="width:480px;">
+    <div style="padding:12px 14px;">
+      <input id="palette-input" class="field-input" type="text" placeholder="搜索变量、地图事件、公共事件或 JS 脚本...">
+    </div>
+    <div id="palette-list" class="palette-list"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const state = {
+    view: 'graph', // 'graph' | 'events'
+    selectedFlag: '大冒险出现',
+    selectedRefKey: 'js-quest:0:3',
+    selectedSourceId: 'map1-ev1',
+    selectedPageIdx: 0,
+    selectedLineIdx: 0,
+    graphSearch: '',
+    filterSource: 'all',
+    filterOp: 'all',
+    onlyConnected: false,
+    graph: {
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      hasCustomPositions: false,
+      positions: {}
+    },
+    flags: [
+      { name: '大冒险出现', desc: '主线大冒险解锁进度' },
+      { name: '奇怪的演讲会', desc: '演讲会支线推进计数' },
+      { name: '校长约谈', desc: '主城校长室剧情进度' },
+      { name: '校长室进入允许', desc: '校长室门禁许可状态' },
+      { name: 'cmOK', desc: '夜袭前准备确认开关' },
+      { name: '准备夜袭演讲会', desc: 'TE 注释触发条件标识' }
+    ],
+    sources: [
+      {
+        id: 'js-quest',
+        type: 'js',
+        typeLabel: '脚本 JS',
+        name: 'MyQuest.js',
+        shortName: 'MyQuest.js',
+        file: 'js/plugins/MyQuest.js',
+        trigger: '插件脚本 · 只读',
+        editable: false,
+        pages: [
+          {
+            title: '源码上下文',
+            conditionHint: 'js/plugins/MyQuest.js（注释行自动忽略，只读）',
+            lines: [
+              { num: 1, code: 0, raw: '// sample plugin', ctx: true },
+              { num: 2, code: 0, raw: 'function foo() {', ctx: true },
+              { num: 3, code: 0, raw: '  // $hypmod.set("should_ignore", 1);', ctx: true },
+              { num: 4, code: 355, raw: '$hypmod.set("大冒险出现", 5);' },
+              { num: 5, code: 111, raw: 'if ($hypmod.get("大冒险出现") > 0) {' },
+              { num: 6, code: 355, raw: '  $hypmod.add("大冒险出现", 1);' },
+              { num: 7, code: 0, raw: '}', ctx: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'ce-1',
+        type: 'ce',
+        typeLabel: '公共事件',
+        name: '新手引导',
+        shortName: '新手引导',
+        file: 'data/CommonEvents.json',
+        trigger: '公共事件 #001 · 只读',
+        editable: false,
+        pages: [
+          {
+            title: '公共事件指令',
+            conditionHint: 'data/CommonEvents.json（公共事件只读）',
+            lines: [
+              { num: 1, code: 355, raw: '$hypmod.add("奇怪的演讲会", 1);' },
+              { num: 2, code: 111, raw: '$hypmod.get("大冒险出现") >= 1' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'map1-ev1',
+        type: 'map',
+        typeLabel: '地图事件',
+        name: '主城 / 村民A',
+        shortName: '主城 / 村民A',
+        file: 'data/Map001.json',
+        trigger: 'Event #1 · 确定键触发',
+        editable: true,
+        pages: [
+          {
+            title: '第 1 页 · 初始对话',
+            conditionHint: '出现条件：无前置开关',
+            lines: [
+              { num: 1, code: 355, raw: '$hypmod.set("校长约谈", 2);' },
+              { num: 2, code: 655, raw: '$hypmod.set("校长室进入允许", 1);', cont: true },
+              { num: 3, code: 111, raw: '$hypmod.get("cmOK") == 1' },
+              { num: 4, code: 108, raw: '\\TE{\\hyp[准备夜袭演讲会] == 1}' }
+            ]
+          },
+          {
+            title: '第 2 页 · 演说后',
+            conditionHint: '出现条件：演说阶段开启',
+            lines: [
+              { num: 1, code: 355, raw: '$hypmod.add("校长约谈", 1);' },
+              { num: 2, code: 111, raw: '$hypmod.get("奇怪的演讲会") >= 1' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'map1-ev12',
+        type: 'map',
+        typeLabel: '地图事件',
+        name: '主城 / 课程安排',
+        shortName: '主城 / 课程安排',
+        file: 'data/Map001.json',
+        trigger: 'Event #12 · 自动执行',
+        editable: true,
+        pages: [
+          {
+            title: '第 1 页 · 课程触发',
+            conditionHint: '出现条件：进入主城地图',
+            lines: [
+              { num: 1, code: 111, raw: '$hypmod.get("奇怪的演讲会") >= 1' },
+              { num: 2, code: 355, raw: '$hypmod.set("cmOK", 1);' }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+
+  const OP_LABELS = { set: '赋值', add: '累加', get: '读取', cond: '条件', te: 'TE', ctx: '源码' };
+
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function copyText(text, label = '已复制到剪贴板') {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    showToast(label);
+  }
+
+  function parseLine(line) {
+    if (line.ctx) return { op: 'ctx', flag: null, summary: '' };
+    const raw = line.raw;
+    let m = raw.match(/\$hypmod\.set\(\s*"([^"]+)"\s*,\s*(-?\d+)\s*\)/);
+    if (m) return { op: 'set', flag: m[1], val: Number(m[2]), summary: `设为 ${m[2]}` };
+
+    m = raw.match(/\$hypmod\.add\(\s*"([^"]+)"\s*,\s*(-?\d+)\s*\)/);
+    if (m) return { op: 'add', flag: m[1], val: Number(m[2]), summary: `${m[2] >= 0 ? '+' : ''}${m[2]}` };
+
+    m = raw.match(/\$hypmod\.get\(\s*"([^"]+)"\s*\)\s*(==|!=|>=|<=|>|<)\s*(-?\d+)/);
+    if (m) return { op: line.code === 111 && raw.includes('if (') ? 'get' : 'cond', flag: m[1], cmp: m[2], target: Number(m[3]), summary: `${m[2]} ${m[3]}` };
+
+    m = raw.match(/\$hypmod\.get\(\s*"([^"]+)"\s*\)/);
+    if (m) return { op: 'get', flag: m[1], summary: '读取数值' };
+
+    m = raw.match(/\\TE\{\\hyp\[([^\]]+)\]\s*(==|!=|>=|<=|>|<)\s*(-?\d+)\}/);
+    if (m) return { op: 'te', flag: m[1], cmp: m[2], target: Number(m[3]), summary: `${m[2]} ${m[3]}` };
+
+    return { op: 'set', flag: null, summary: '自定义脚本' };
+  }
+
+  function collectAllRefs() {
+    const refs = [];
+    for (const src of state.sources) {
+      src.pages.forEach((pg, pageIdx) => {
+        pg.lines.forEach((line, lineIdx) => {
+          const parsed = parseLine(line);
+          if (parsed.flag) {
+            refs.push({
+              key: `${src.id}:${pageIdx}:${lineIdx}`,
+              sourceId: src.id,
+              sourceType: src.type,
+              sourceTypeLabel: src.typeLabel,
+              sourceName: src.name,
+              editable: src.editable,
+              pageIdx,
+              pageTitle: pg.title,
+              lineIdx,
+              lineNum: line.num,
+              raw: line.raw.trim(),
+              parsed
+            });
+          }
+        });
+      });
+    }
+    return refs;
+  }
+
+  function getGraphMetrics() {
+    const vp = document.getElementById('graph-viewport');
+    const vw = vp ? vp.clientWidth : 900;
+    const vh = vp ? vp.clientHeight : 640;
+    const compact = (vw > 0 && vw < 720) || (vh > 0 && vh < 540);
+    const varW = compact ? 216 : 256;
+    const varH = compact ? 42 : 48;
+    const srcW = compact ? 208 : 232;
+    const srcH = compact ? 50 : 54;
+    const varX = compact ? 24 : 36;
+    const srcX = compact
+      ? Math.max(varX + varW + 64, Math.min(390, (vw || 660) - srcW - 24))
+      : 416;
+    const labelY = compact ? 12 : 16;
+    const topY = compact ? 40 : 52;
+    const varGap = compact ? 58 : 72;
+    const srcGap = compact ? 82 : 102;
+    return { compact, varW, varH, srcW, srcH, varX, srcX, labelY, topY, varGap, srcGap };
+  }
+
+  function resetGraphPositions(keepTransform = false) {
+    const m = getGraphMetrics();
+    const pos = {};
+    state.flags.forEach((f, idx) => {
+      pos['flag:' + f.name] = { x: m.varX, y: m.topY + idx * m.varGap };
+    });
+    state.sources.forEach((s, idx) => {
+      pos['src:' + s.id] = { x: m.srcX, y: m.topY + idx * m.srcGap };
+    });
+    state.graph.positions = pos;
+    state.graph.hasCustomPositions = false;
+    if (!keepTransform) {
+      state.graph.zoom = 1;
+      state.graph.panX = 0;
+      state.graph.panY = 0;
+    }
+  }
+  resetGraphPositions();
+
+  function srcIconSvg(type) {
+    if (type === 'js') {
+      return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>`;
+    }
+    if (type === 'ce') {
+      return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>`;
+    }
+    return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/></svg>`;
+  }
+
+  /* ── Render Graph ── */
+  function renderGraph() {
+    const allRefs = collectAllRefs();
+    const q = state.graphSearch.trim().toLowerCase();
+
+    const edgesMap = new Map();
+    const flagCounts = new Map();
+    for (const r of allRefs) {
+      flagCounts.set(r.parsed.flag, (flagCounts.get(r.parsed.flag) || 0) + 1);
+      const ek = `${r.parsed.flag}::${r.sourceId}`;
+      if (!edgesMap.has(ek)) edgesMap.set(ek, { flag: r.parsed.flag, sourceId: r.sourceId });
+    }
+    const edges = Array.from(edgesMap.values());
+
+    const connectedSources = new Set(
+      edges.filter(e => e.flag === state.selectedFlag).map(e => e.sourceId)
+    );
+
+    const visibleFlags = state.flags.filter(f => {
+      if (q && !f.name.toLowerCase().includes(q)) return false;
+      if (state.onlyConnected && f.name !== state.selectedFlag) return false;
+      return true;
+    });
+
+    const visibleSources = state.sources.filter(s => {
+      if (state.onlyConnected && !connectedSources.has(s.id)) return false;
+      return true;
+    });
+
+    const m = getGraphMetrics();
+    const stage = document.querySelector('.graph-stage');
+    if (stage) stage.classList.toggle('compact-graph', m.compact);
+    const colVar = document.getElementById('col-label-var');
+    const colSrc = document.getElementById('col-label-src');
+    if (colVar) { colVar.style.left = m.varX + 'px'; colVar.style.top = m.labelY + 'px'; }
+    if (colSrc) { colSrc.style.left = m.srcX + 'px'; colSrc.style.top = m.labelY + 'px'; }
+
+    const world = document.getElementById('graph-world');
+    world.style.transform = `translate(${state.graph.panX}px, ${state.graph.panY}px) scale(${state.graph.zoom})`;
+    document.getElementById('zoom-label').textContent = Math.round(state.graph.zoom * 100) + '%';
+    document.getElementById('btn-only-connected').classList.toggle('active', state.onlyConnected);
+
+    // Render nodes
+    const nodesEl = document.getElementById('graph-nodes');
+    let html = '';
+
+    for (const f of visibleFlags) {
+      const pos = state.graph.positions['flag:' + f.name] || { x: m.varX, y: m.topY };
+      const active = f.name === state.selectedFlag;
+      const count = flagCounts.get(f.name) || 0;
+      html += `
+        <div class="g-node g-node-var ${active ? 'active' : ''}"
+             data-node-id="flag:${escHtml(f.name)}"
+             data-flag-node="${escHtml(f.name)}"
+             style="left:${pos.x}px;top:${pos.y}px;">
+          <div class="g-node-var-left">
+            <span class="g-node-var-icon">{x}</span>
+            <span class="g-node-var-name">${escHtml(f.name)}</span>
+          </div>
+          <span class="g-node-count">${count}</span>
+        </div>`;
+    }
+
+    for (const s of visibleSources) {
+      const pos = state.graph.positions['src:' + s.id] || { x: m.srcX, y: m.topY };
+      const connected = connectedSources.has(s.id);
+      html += `
+        <div class="g-node g-node-src ${connected ? 'connected' : ''}"
+             data-node-id="src:${escHtml(s.id)}"
+             data-src-node="${escHtml(s.id)}"
+             style="left:${pos.x}px;top:${pos.y}px;">
+          <span class="g-node-src-icon">${srcIconSvg(s.type)}</span>
+          <div class="g-node-src-text">
+            <span class="g-node-src-type">${escHtml(s.typeLabel)}</span>
+            <span class="g-node-src-name">${escHtml(s.name)}</span>
+          </div>
+        </div>`;
+    }
+    nodesEl.innerHTML = html;
+
+    // Render edges (inactive first, active on top)
+    const svg = document.getElementById('graph-svg');
+    const visibleFlagSet = new Set(visibleFlags.map(f => f.name));
+    const visibleSrcSet = new Set(visibleSources.map(s => s.id));
+
+    const activePaths = [];
+    const normalPaths = [];
+
+    for (const e of edges) {
+      if (!visibleFlagSet.has(e.flag) || !visibleSrcSet.has(e.sourceId)) continue;
+      const p1 = state.graph.positions['flag:' + e.flag];
+      const p2 = state.graph.positions['src:' + e.sourceId];
+      if (!p1 || !p2) continue;
+      const x1 = p1.x + m.varW;
+      const y1 = p1.y + m.varH / 2;
+      const x2 = p2.x;
+      const y2 = p2.y + m.srcH / 2;
+      const dx = Math.max(48, Math.abs(x2 - x1) * 0.48);
+      const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+      const isActive = e.flag === state.selectedFlag;
+      const pathEl = `<path class="g-edge ${isActive ? 'active' : ''}" d="${d}" />`;
+      if (isActive) activePaths.push(pathEl); else normalPaths.push(pathEl);
+    }
+    svg.innerHTML = normalPaths.join('') + activePaths.join('');
+  }
+
+  /* ── Render Right Inspector ── */
+  function renderInspector() {
+    const allRefs = collectAllRefs();
+    const flagRefs = allRefs.filter(r => r.parsed.flag === state.selectedFlag);
+    const filteredRefs = flagRefs.filter(r => {
+      if (state.filterSource !== 'all' && r.sourceType !== state.filterSource) return false;
+      if (state.filterOp !== 'all' && r.parsed.op !== state.filterOp) return false;
+      return true;
+    });
+
+    // Ensure selectedRefKey belongs to current filteredRefs if available
+    let activeRef = filteredRefs.find(r => r.key === state.selectedRefKey) || filteredRefs[0] || null;
+    if (activeRef) state.selectedRefKey = activeRef.key;
+
+    const sourceTypes = Array.from(new Set(flagRefs.map(r => r.sourceTypeLabel))).join('、') || '暂无引用';
+    document.getElementById('insp-title').textContent = state.selectedFlag;
+    document.getElementById('insp-meta').innerHTML = `
+      <span>${flagRefs.length} 处引用 · ${escHtml(sourceTypes)}</span>
+      <button id="btn-open-rename" class="link-btn">安全改名</button>
+    `;
+
+    document.getElementById('ref-count-label').textContent = `引用 ${filteredRefs.length} / ${flagRefs.length}`;
+
+    const groupsEl = document.getElementById('ref-groups');
+    if (!filteredRefs.length) {
+      groupsEl.innerHTML = `<div class="empty-tip">当前筛选条件下无匹配引用</div>`;
+    } else {
+      const bySource = new Map();
+      for (const r of filteredRefs) {
+        if (!bySource.has(r.sourceId)) bySource.set(r.sourceId, []);
+        bySource.get(r.sourceId).push(r);
+      }
+      let gHtml = '';
+      for (const [srcId, list] of bySource.entries()) {
+        const first = list[0];
+        gHtml += `
+          <div class="ref-group">
+            <div class="ref-group-head">
+              <div class="ref-group-title">
+                ${srcIconSvg(first.sourceType)}
+                <span>${escHtml(first.sourceTypeLabel)} / <strong>${escHtml(first.sourceName)}</strong></span>
+              </div>
+              ${first.editable ? `<button class="jump-pill" data-open-source="${escHtml(srcId)}" data-open-page="${first.pageIdx}" data-open-line="${first.lineIdx}">去编辑</button>` : ''}
+            </div>
+            ${list.map(r => `
+              <div class="ref-item ${activeRef && activeRef.key === r.key ? 'active' : ''}" data-select-ref="${escHtml(r.key)}">
+                <div class="ref-item-main">
+                  <div class="ref-item-top">
+                    <span class="ref-line-num">第 ${r.lineNum} 行</span>
+                    <span class="op-text ${r.parsed.op}">${OP_LABELS[r.parsed.op] || r.parsed.op}</span>
+                  </div>
+                  <div class="ref-code">${escHtml(r.raw)}</div>
+                </div>
+                <div class="ref-actions">
+                  <button class="icon-btn" data-copy-raw="${escHtml(r.raw)}" title="复制命令">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+      }
+      groupsEl.innerHTML = gHtml;
+    }
+
+    // Context preview
+    const ctxLinesEl = document.getElementById('ctx-lines');
+    if (!activeRef) {
+      document.getElementById('ctx-file-name').textContent = '无上下文';
+      document.getElementById('ctx-status').textContent = '—';
+      delete document.getElementById('btn-copy-ctx-line').dataset.copyRaw;
+      ctxLinesEl.innerHTML = `<div class="empty-tip">选择一条引用以查看脚本上下文</div>`;
+    } else {
+      const src = state.sources.find(s => s.id === activeRef.sourceId);
+      const pg = src.pages[activeRef.pageIdx];
+      document.getElementById('ctx-file-name').textContent = src.name;
+      document.getElementById('ctx-status').textContent = `第 ${activeRef.lineNum} 行 · ${src.editable ? '可编辑' : '只读'}`;
+      document.getElementById('btn-copy-ctx-line').dataset.copyRaw = activeRef.raw;
+      ctxLinesEl.innerHTML = pg.lines.map((ln, idx) => `
+        <div class="ctx-line ${idx === activeRef.lineIdx ? 'active' : ''} ${ln.ctx ? 'muted' : ''}">
+          <span class="ctx-ln">${ln.num}</span>
+          <span class="ctx-code">${escHtml(ln.raw)}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  /* ── Render Events View ── */
+  function renderEventsView() {
+    const allRefs = collectAllRefs();
+    const countBySrc = new Map();
+    for (const r of allRefs) countBySrc.set(r.sourceId, (countBySrc.get(r.sourceId) || 0) + 1);
+
+    document.getElementById('sidebar-total').textContent = `${state.sources.length} 个来源`;
+    const groups = [
+      { type: 'map', label: '地图事件' },
+      { type: 'ce', label: '公共事件 · 只读' },
+      { type: 'js', label: '插件脚本 · 只读' }
+    ];
+
+    const sbEl = document.getElementById('sidebar-list');
+    sbEl.innerHTML = groups.map(g => {
+      const items = state.sources.filter(s => s.type === g.type);
+      return `
+        <div class="sidebar-group-title">${g.label}</div>
+        ${items.map(s => `
+          <button class="sidebar-item ${s.id === state.selectedSourceId ? 'active' : ''}" data-select-source="${escHtml(s.id)}">
+            <span class="sidebar-item-left">
+              ${srcIconSvg(s.type)}
+              <span class="sidebar-item-name">${escHtml(s.name)}</span>
+            </span>
+            <span class="sidebar-item-meta">${countBySrc.get(s.id) || 0}</span>
+          </button>
+        `).join('')}
+      `;
+    }).join('');
+
+    const src = state.sources.find(s => s.id === state.selectedSourceId) || state.sources[0];
+    if (state.selectedPageIdx >= src.pages.length) state.selectedPageIdx = 0;
+    const pg = src.pages[state.selectedPageIdx];
+    if (state.selectedLineIdx >= pg.lines.length) state.selectedLineIdx = Math.max(0, pg.lines.length - 1);
+
+    document.getElementById('sheet-title').textContent = src.name;
+    document.getElementById('sheet-subtitle').textContent = `${src.file} · ${src.trigger}`;
+
+    const actionsEl = document.getElementById('sheet-actions');
+    if (src.editable) {
+      actionsEl.innerHTML = `<button id="btn-append-cmd" class="btn-primary">+ 插入指令</button>`;
+    } else {
+      actionsEl.innerHTML = `<span class="readonly-pill" style="display:inline-flex;">只读来源 · 不可写入</span>`;
+    }
+
+    document.getElementById('page-tabs').innerHTML = src.pages.map((p, idx) => `
+      <button class="page-tab ${idx === state.selectedPageIdx ? 'active' : ''}" data-select-page="${idx}">${escHtml(p.title)}</button>
+    `).join('');
+
+    document.getElementById('page-hint').innerHTML = `
+      <span>${escHtml(pg.conditionHint)}</span>
+      <span>共 ${pg.lines.length} 行</span>
+    `;
+
+    const listEl = document.getElementById('script-list');
+    listEl.innerHTML = pg.lines.map((ln, idx) => {
+      const parsed = parseLine(ln);
+      const isActive = idx === state.selectedLineIdx;
+      const rowHtml = `
+        <div class="script-row op-${parsed.op} ${isActive ? 'active' : ''}" data-select-line="${idx}">
+          <span class="row-ln">${String(ln.num).padStart(2, '0')}</span>
+          ${ln.cont ? '<span class="cont-mark" title="脚本续行 (655)">↳</span>' : ''}
+          ${parsed.op === 'ctx'
+            ? `<span class="row-ctx-text">${escHtml(ln.raw)}</span>`
+            : `<span class="row-op op-text ${parsed.op}">${OP_LABELS[parsed.op] || parsed.op}</span>
+               ${parsed.flag ? `<button class="var-chip" data-jump-flag="${escHtml(parsed.flag)}" title="在关系图中查看">{x} ${escHtml(parsed.flag)}</button>` : ''}
+               <span class="row-summary">${escHtml(parsed.summary)}</span>
+               <span class="row-raw">${escHtml(ln.raw)}</span>`
+          }
+        </div>`;
+
+      const editorHtml = (isActive && src.editable) ? `
+        <div class="inline-editor">
+          <div class="inline-editor-row">
+            <input id="inline-cmd-input" class="cmd-input" type="text" value="${escHtml(ln.raw)}">
+            <button id="btn-save-cmd" class="btn-primary" style="height:32px;">保存</button>
+          </div>
+          <div class="inline-editor-actions">
+            <div class="preset-group">
+              <button class="preset-btn" data-preset="set">设为 set</button>
+              <button class="preset-btn" data-preset="add">设为 add</button>
+              <button class="preset-btn" data-preset="cond">设为条件</button>
+              <button class="preset-btn" data-preset="te">设为 TE</button>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="btn-insert-below" class="btn-ghost" style="height:26px;font-size:11.5px;">下方插入</button>
+              <button id="btn-delete-line" class="btn-ghost" style="height:26px;font-size:11.5px;">删除本行</button>
+            </div>
+          </div>
+        </div>` : '';
+
+      return `<div class="script-line">${rowHtml}${editorHtml}</div>`;
+    }).join('');
+  }
+
+  /* ── Render Status Bar ── */
+  function renderStatusBar() {
+    const allRefs = collectAllRefs();
+    const files = new Set(state.sources.map(s => s.file)).size;
+    document.getElementById('status-left').innerHTML = `
+      <span>${state.flags.length} 个变量</span>
+      <span>${allRefs.length} 处引用</span>
+      <span>${files} 个文件</span>
+    `;
+
+    if (state.view === 'graph') {
+      const activeRef = allRefs.find(r => r.key === state.selectedRefKey);
+      document.getElementById('status-right').textContent = activeRef
+        ? `${activeRef.sourceName} / 第 ${activeRef.lineNum} 行`
+        : state.selectedFlag;
+    } else {
+      const src = state.sources.find(s => s.id === state.selectedSourceId);
+      const pg = src.pages[state.selectedPageIdx];
+      const ln = pg.lines[state.selectedLineIdx];
+      document.getElementById('status-right').textContent = `${src.name} / 第 ${ln ? ln.num : 1} 行`;
+    }
+  }
+
+  function renderAll() {
+    document.getElementById('tab-graph').classList.toggle('active', state.view === 'graph');
+    document.getElementById('tab-events').classList.toggle('active', state.view === 'events');
+    document.getElementById('view-graph').classList.toggle('hidden', state.view !== 'graph');
+    document.getElementById('view-events').classList.toggle('hidden', state.view !== 'events');
+
+    if (state.view === 'graph') {
+      renderGraph();
+      renderInspector();
+    } else {
+      renderEventsView();
+    }
+    renderStatusBar();
+  }
+
+  /* ── Modals helpers ── */
+  function closeAllModals() {
+    document.querySelectorAll('.modal-backdrop.open').forEach(el => el.classList.remove('open'));
+  }
+
+  function updateCmdGenPreview() {
+    const flag = document.getElementById('gen-flag').value;
+    const op = document.getElementById('gen-op').value;
+    const valInput = document.getElementById('gen-val');
+    const val = valInput.value || '1';
+    valInput.disabled = (op === 'get');
+    let out = '';
+    if (op === 'set') out = `$hypmod.set("${flag}", ${val});`;
+    else if (op === 'add') out = `$hypmod.add("${flag}", ${val});`;
+    else if (op === 'get') out = `$hypmod.get("${flag}")`;
+    else if (op === 'te') out = `\\TE{\\hyp[${flag}] == ${val}}`;
+    document.getElementById('gen-preview').textContent = out;
+  }
+
+  function openCmdGen() {
+    const sel = document.getElementById('gen-flag');
+    sel.innerHTML = state.flags.map(f => `<option value="${escHtml(f.name)}">${escHtml(f.name)}</option>`).join('');
+    sel.value = state.selectedFlag;
+    updateCmdGenPreview();
+    document.getElementById('modal-cmdgen').classList.add('open');
+  }
+
+  function openRenameModal() {
+    document.getElementById('rename-hint').textContent = `将「${state.selectedFlag}」安全改名（同步更新所有引用处）。`;
+    document.getElementById('rename-new').value = state.selectedFlag;
+    document.getElementById('modal-rename').classList.add('open');
+    setTimeout(() => document.getElementById('rename-new').focus(), 20);
+  }
+
+  function renderPalette(query = '') {
+    const q = query.trim().toLowerCase();
+    const items = [];
+    for (const f of state.flags) {
+      if (!q || f.name.toLowerCase().includes(q)) {
+        items.push({ kind: 'flag', id: f.name, title: `{x} ${f.name}`, tag: '变量 · 关系图' });
+      }
+    }
+    for (const s of state.sources) {
+      if (!q || s.name.toLowerCase().includes(q) || s.file.toLowerCase().includes(q)) {
+        items.push({ kind: 'source', id: s.id, title: s.name, tag: `${s.typeLabel} · ${s.file}` });
+      }
+    }
+    const list = document.getElementById('palette-list');
+    list.innerHTML = items.length
+      ? items.map(it => `
+          <button class="palette-item" data-pal-kind="${it.kind}" data-pal-id="${escHtml(it.id)}">
+            <span>${escHtml(it.title)}</span>
+            <span class="palette-item-tag">${escHtml(it.tag)}</span>
+          </button>`).join('')
+      : `<div class="empty-tip">未找到匹配项</div>`;
+  }
+
+  function openPalette() {
+    const input = document.getElementById('palette-input');
+    input.value = '';
+    renderPalette('');
+    document.getElementById('palette-modal').classList.add('open');
+    setTimeout(() => input.focus(), 20);
+  }
+
+  /* ── Events Binding ── */
+  document.addEventListener('click', e => {
+    const closeBtn = e.target.closest('[data-close-modal]');
+    if (closeBtn) { closeAllModals(); return; }
+    if (e.target.classList.contains('modal-backdrop')) { closeAllModals(); return; }
+
+    const tabBtn = e.target.closest('[data-view]');
+    if (tabBtn) {
+      state.view = tabBtn.dataset.view;
+      renderAll();
+      return;
+    }
+
+    if (e.target.closest('#btn-open-cmdgen')) { openCmdGen(); return; }
+    if (e.target.closest('#btn-open-rename')) { openRenameModal(); return; }
+    if (e.target.closest('#btn-palette')) { openPalette(); return; }
+    if (e.target.closest('#btn-open-new-flag')) {
+      document.getElementById('new-flag-name').value = '';
+      document.getElementById('new-flag-desc').value = '';
+      document.getElementById('modal-new-flag').classList.add('open');
+      setTimeout(() => document.getElementById('new-flag-name').focus(), 20);
+      return;
+    }
+
+    if (e.target.closest('#btn-only-connected')) {
+      state.onlyConnected = !state.onlyConnected;
+      renderGraph();
+      return;
+    }
+    if (e.target.closest('#btn-zoom-in')) {
+      state.graph.zoom = Math.min(1.5, +(state.graph.zoom + 0.1).toFixed(2));
+      renderGraph();
+      return;
+    }
+    if (e.target.closest('#btn-zoom-out')) {
+      state.graph.zoom = Math.max(0.6, +(state.graph.zoom - 0.1).toFixed(2));
+      renderGraph();
+      return;
+    }
+    if (e.target.closest('#btn-reset-view')) {
+      resetGraphPositions();
+      renderGraph();
+      return;
+    }
+
+    const copyBtn = e.target.closest('[data-copy-raw]');
+    if (copyBtn) {
+      e.stopPropagation();
+      copyText(copyBtn.dataset.copyRaw);
+      return;
+    }
+
+    const openSrcBtn = e.target.closest('[data-open-source]');
+    if (openSrcBtn) {
+      state.selectedSourceId = openSrcBtn.dataset.openSource;
+      state.selectedPageIdx = Number(openSrcBtn.dataset.openPage || 0);
+      state.selectedLineIdx = Number(openSrcBtn.dataset.openLine || 0);
+      state.view = 'events';
+      renderAll();
+      return;
+    }
+
+    const refItem = e.target.closest('[data-select-ref]');
+    if (refItem) {
+      state.selectedRefKey = refItem.dataset.selectRef;
+      renderInspector();
+      renderStatusBar();
+      return;
+    }
+
+    const flagNode = e.target.closest('[data-flag-node]');
+    if (flagNode && !dragMoved) {
+      state.selectedFlag = flagNode.dataset.flagNode;
+      renderGraph();
+      renderInspector();
+      renderStatusBar();
+      return;
+    }
+
+    const srcNode = e.target.closest('[data-src-node]');
+    if (srcNode && !dragMoved) {
+      state.selectedSourceId = srcNode.dataset.srcNode;
+      state.selectedPageIdx = 0;
+      state.selectedLineIdx = 0;
+      state.view = 'events';
+      renderAll();
+      return;
+    }
+
+    const sbItem = e.target.closest('[data-select-source]');
+    if (sbItem) {
+      state.selectedSourceId = sbItem.dataset.selectSource;
+      state.selectedPageIdx = 0;
+      state.selectedLineIdx = 0;
+      renderEventsView();
+      renderStatusBar();
+      return;
+    }
+
+    const pageTab = e.target.closest('[data-select-page]');
+    if (pageTab) {
+      state.selectedPageIdx = Number(pageTab.dataset.selectPage);
+      state.selectedLineIdx = 0;
+      renderEventsView();
+      renderStatusBar();
+      return;
+    }
+
+    const jumpFlag = e.target.closest('[data-jump-flag]');
+    if (jumpFlag) {
+      e.stopPropagation();
+      state.selectedFlag = jumpFlag.dataset.jumpFlag;
+      state.view = 'graph';
+      renderAll();
+      return;
+    }
+
+    const scriptRow = e.target.closest('[data-select-line]');
+    if (scriptRow) {
+      state.selectedLineIdx = Number(scriptRow.dataset.selectLine);
+      renderEventsView();
+      renderStatusBar();
+      return;
+    }
+
+    if (e.target.closest('#btn-save-cmd')) {
+      const src = state.sources.find(s => s.id === state.selectedSourceId);
+      const pg = src.pages[state.selectedPageIdx];
+      const val = document.getElementById('inline-cmd-input').value.trim();
+      if (val) {
+        pg.lines[state.selectedLineIdx].raw = val;
+        showToast('已更新指令（样例预览）');
+        renderAll();
+      }
+      return;
+    }
+
+    if (e.target.closest('#btn-insert-below') || e.target.closest('#btn-append-cmd')) {
+      const src = state.sources.find(s => s.id === state.selectedSourceId);
+      if (!src || !src.editable) return;
+      const pg = src.pages[state.selectedPageIdx];
+      const insertAt = e.target.closest('#btn-append-cmd') ? pg.lines.length : state.selectedLineIdx + 1;
+      pg.lines.splice(insertAt, 0, { num: insertAt + 1, code: 355, raw: `$hypmod.set("${state.selectedFlag}", 1);` });
+      pg.lines.forEach((l, i) => { l.num = i + 1; });
+      state.selectedLineIdx = insertAt;
+      showToast('已插入新指令');
+      renderAll();
+      return;
+    }
+
+    if (e.target.closest('#btn-delete-line')) {
+      const src = state.sources.find(s => s.id === state.selectedSourceId);
+      const pg = src.pages[state.selectedPageIdx];
+      if (pg.lines.length <= 1) { showToast('至少保留一行指令'); return; }
+      pg.lines.splice(state.selectedLineIdx, 1);
+      pg.lines.forEach((l, i) => { l.num = i + 1; });
+      state.selectedLineIdx = Math.max(0, state.selectedLineIdx - 1);
+      showToast('已删除指令');
+      renderAll();
+      return;
+    }
+
+    const presetBtn = e.target.closest('[data-preset]');
+    if (presetBtn) {
+      const p = presetBtn.dataset.preset;
+      const inp = document.getElementById('inline-cmd-input');
+      const f = state.selectedFlag || 'cmOK';
+      if (p === 'set') inp.value = `$hypmod.set("${f}", 1);`;
+      else if (p === 'add') inp.value = `$hypmod.add("${f}", 1);`;
+      else if (p === 'cond') inp.value = `$hypmod.get("${f}") == 1`;
+      else if (p === 'te') inp.value = `\\TE{\\hyp[${f}] == 1}`;
+      inp.focus();
+      return;
+    }
+
+    if (e.target.closest('#btn-copy-gen')) {
+      copyText(document.getElementById('gen-preview').textContent, '已复制生成命令');
+      closeAllModals();
+      return;
+    }
+
+    if (e.target.closest('#btn-confirm-new-flag')) {
+      const name = document.getElementById('new-flag-name').value.trim();
+      const desc = document.getElementById('new-flag-desc').value.trim();
+      if (!name) { showToast('请输入变量名'); return; }
+      if (state.flags.some(f => f.name === name)) { showToast('变量已存在'); return; }
+      state.flags.push({ name, desc });
+      const m = getGraphMetrics();
+      state.graph.positions['flag:' + name] = { x: m.varX, y: m.topY + (state.flags.length - 1) * m.varGap };
+      state.selectedFlag = name;
+      closeAllModals();
+      showToast(`已登记变量「${name}」`);
+      renderAll();
+      return;
+    }
+
+    if (e.target.closest('#btn-confirm-rename')) {
+      const oldName = state.selectedFlag;
+      const newName = document.getElementById('rename-new').value.trim();
+      if (!newName || newName === oldName) { closeAllModals(); return; }
+      if (state.flags.some(f => f.name === newName)) { showToast('目标变量名已存在'); return; }
+      const f = state.flags.find(x => x.name === oldName);
+      if (f) f.name = newName;
+      if (state.graph.positions['flag:' + oldName]) {
+        state.graph.positions['flag:' + newName] = state.graph.positions['flag:' + oldName];
+        delete state.graph.positions['flag:' + oldName];
+      }
+      for (const src of state.sources) {
+        for (const pg of src.pages) {
+          for (const ln of pg.lines) {
+            ln.raw = ln.raw.split(`"${oldName}"`).join(`"${newName}"`);
+            ln.raw = ln.raw.split(`[${oldName}]`).join(`[${newName}]`);
+          }
+        }
+      }
+      state.selectedFlag = newName;
+      closeAllModals();
+      showToast(`已改名为「${newName}」`);
+      renderAll();
+      return;
+    }
+
+    const palItem = e.target.closest('[data-pal-kind]');
+    if (palItem) {
+      const kind = palItem.dataset.palKind;
+      const id = palItem.dataset.palId;
+      closeAllModals();
+      if (kind === 'flag') {
+        state.selectedFlag = id;
+        state.view = 'graph';
+      } else {
+        state.selectedSourceId = id;
+        state.selectedPageIdx = 0;
+        state.selectedLineIdx = 0;
+        state.view = 'events';
+      }
+      renderAll();
+      return;
+    }
+  });
+
+  document.getElementById('graph-search').addEventListener('input', e => {
+    state.graphSearch = e.target.value;
+    renderGraph();
+  });
+
+  document.getElementById('filter-source').addEventListener('change', e => {
+    state.filterSource = e.target.value;
+    renderInspector();
+  });
+
+  document.getElementById('filter-op').addEventListener('change', e => {
+    state.filterOp = e.target.value;
+    renderInspector();
+  });
+
+  document.getElementById('gen-flag').addEventListener('change', updateCmdGenPreview);
+  document.getElementById('gen-op').addEventListener('change', updateCmdGenPreview);
+  document.getElementById('gen-val').addEventListener('input', updateCmdGenPreview);
+  document.getElementById('palette-input').addEventListener('input', e => renderPalette(e.target.value));
+
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openPalette();
+    } else if (e.key === 'Escape') {
+      closeAllModals();
+    }
+  });
+
+  /* ── Graph Node Drag & Canvas Pan ── */
+  let dragMode = null; // 'node' | 'pan'
+  let dragNodeId = null;
+  let startX = 0, startY = 0, origX = 0, origY = 0;
+  let dragMoved = false;
+
+  const viewport = document.getElementById('graph-viewport');
+  viewport.addEventListener('mousedown', e => {
+    if (e.target.closest('.graph-controls')) return;
+    dragMoved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    const nodeEl = e.target.closest('.g-node');
+    if (nodeEl) {
+      dragMode = 'node';
+      dragNodeId = nodeEl.dataset.nodeId;
+      const pos = state.graph.positions[dragNodeId] || { x: 0, y: 0 };
+      origX = pos.x;
+      origY = pos.y;
+    } else {
+      dragMode = 'pan';
+      origX = state.graph.panX;
+      origY = state.graph.panY;
+      viewport.classList.add('panning');
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+    if (dragMode === 'node' && dragNodeId) {
+      state.graph.hasCustomPositions = true;
+      state.graph.positions[dragNodeId] = {
+        x: Math.round(origX + dx / state.graph.zoom),
+        y: Math.round(origY + dy / state.graph.zoom)
+      };
+      renderGraph();
+    } else if (dragMode === 'pan') {
+      state.graph.panX = Math.round(origX + dx);
+      state.graph.panY = Math.round(origY + dy);
+      renderGraph();
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    dragMode = null;
+    dragNodeId = null;
+    viewport.classList.remove('panning');
+    setTimeout(() => { dragMoved = false; }, 0);
+  });
+
+  viewport.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.08 : -0.08;
+    state.graph.zoom = Math.max(0.6, Math.min(1.5, +(state.graph.zoom + delta).toFixed(2)));
+    renderGraph();
+  }, { passive: false });
+
+  window.addEventListener('resize', () => {
+    if (!state.graph.hasCustomPositions) {
+      resetGraphPositions(true);
+    }
+    if (state.view === 'graph') renderGraph();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

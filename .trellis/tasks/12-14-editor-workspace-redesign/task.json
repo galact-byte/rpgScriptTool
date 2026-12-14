@@ -1,0 +1,28 @@
+{
+  "id": "editor-workspace-redesign",
+  "name": "editor-workspace-redesign",
+  "title": "重设计 RPG Script Tool 工作区并补齐常用操作",
+  "description": "对照现有界面、参考图和实际工作流，重设桌面工具视觉与交互，补充高频功能并验证。",
+  "status": "planning",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "HYP-RPGMarker",
+  "assignee": "HYP-RPGMarker",
+  "createdAt": "2026-12-14",
+  "completedAt": null,
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    ".trellis/tasks/12-14-editor-workspace-redesign/workspace-prototype.html"
+  ],
+  "notes": "已完成单形态 v10 离线原型（C-1280 干净基线）并在 1280x800 / 1600x900 / 960x640 与 file:// 下通过自检；尚未修改产品源码，待确认原型方向后再 task.py start 进入实施。已知小瑕疵：960x640 关系图右栏副标题末尾存在单字折行。",
+  "meta": {}
+}
