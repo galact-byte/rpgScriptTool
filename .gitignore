@@ -38,7 +38,15 @@ build/android/gen/
 /.agents/
 /.claude/
 /.pi/
-/.trellis/
+
+# 共享工作流、配置和规范；新增任务与日志需逐项审核后纳入版本控制
+/.trellis/*
+!/.trellis/workflow.md
+!/.trellis/workflows/
+!/.trellis/workflows/**
+!/.trellis/config.yaml
+!/.trellis/spec/
+!/.trellis/spec/**
 
 # 本地设计资料、工作记录与一次性脚本
 /初稿.md
