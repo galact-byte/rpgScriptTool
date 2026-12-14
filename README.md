@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.svg" width="112" height="112" alt="RPG Script Tool">
+</p>
+
 <h1 align="center">RPG Script Tool</h1>
 
 <p align="center">在 RPG Maker 工程里查找 <code>$hypmod</code> 变量的每一次读写，定位事件页，编辑事件指令。</p>
