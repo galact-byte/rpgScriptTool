@@ -1,0 +1,78 @@
+import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import type { PropsWithChildren, ReactNode } from "react";
+import { Button } from "./Button";
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  children,
+  wide,
+  full,
+  footer,
+  bodyClassName,
+}: PropsWithChildren<{
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  wide?: boolean;
+  /** 接近全屏，事件编辑器使用 */
+  full?: boolean;
+  footer?: ReactNode;
+  bodyClassName?: string;
+}>) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <motion.div
+            className="absolute inset-0 bg-overlay backdrop-blur-[2px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            onClick={onClose}
+          />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className={cn(
+              "relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl",
+              full
+                ? "h-[min(96vh,980px)] max-w-[96vw]"
+                : wide
+                  ? "max-h-[90vh] max-w-5xl"
+                  : "max-h-[90vh] max-w-lg"
+            )}
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3">
+              <h2 className="truncate text-base font-semibold text-foreground">{title}</h2>
+              <Button variant="ghost" size="sm" onClick={onClose} aria-label="关闭">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div
+              className={cn(
+                "min-h-0 flex-1 overflow-auto p-5 text-foreground",
+                full && "overflow-hidden p-0",
+                bodyClassName
+              )}
+            >
+              {children}
+            </div>
+            {footer && (
+              <div className="shrink-0 border-t border-border bg-muted/60 px-5 py-3">{footer}</div>
+            )}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

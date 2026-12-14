@@ -1,0 +1,29 @@
+[
+  null,
+  {
+    "id": 1,
+    "list": [
+      {
+        "code": 355,
+        "indent": 0,
+        "parameters": [
+          "$hypmod.add(\"奇怪的演讲会\",1);"
+        ]
+      },
+      {
+        "code": 111,
+        "indent": 0,
+        "parameters": [
+          12,
+          "$hypmod.get(\"奇怪的演讲会\") \u003e= 5"
+        ]
+      },
+      {
+        "code": 0,
+        "indent": 0,
+        "parameters": []
+      }
+    ],
+    "name": "新手引导"
+  }
+]

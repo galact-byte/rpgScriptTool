@@ -1,0 +1,49 @@
+{
+  "events": [
+    null,
+    {
+      "id": 1,
+      "name": "村民A",
+      "pages": [
+        {
+          "list": [
+            {
+              "code": 355,
+              "indent": 0,
+              "parameters": [
+                "$hypmod.set(\"校长约谈\",2);"
+              ]
+            },
+            {
+              "code": 655,
+              "indent": 0,
+              "parameters": [
+                "$hypmod.set(\"校长室进入允许\",1);"
+              ]
+            },
+            {
+              "code": 111,
+              "indent": 0,
+              "parameters": [
+                12,
+                "$hypmod.get(\"cmOK\") == 1"
+              ]
+            },
+            {
+              "code": 108,
+              "indent": 0,
+              "parameters": [
+                "\\TE{\\hyp[准备夜袭演讲会] == 1}"
+              ]
+            },
+            {
+              "code": 0,
+              "indent": 0,
+              "parameters": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

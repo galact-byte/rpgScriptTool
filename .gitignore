@@ -1,0 +1,54 @@
+.task
+bin
+frontend/dist
+frontend/node_modules
+build/linux/appimage/build
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+# Local user config (machine-specific; copy from config.example.json)
+/config.json
+
+# Runtime clipboard captures at repo root (embedded copies live in internal/clipboard/assets/)
+/DataObject.bin
+/OlePrivateData.bin
+
+# Local AI assistant settings
+.claude/settings.local.json
+
+# Scratch artifacts
+artifacts/
+
+# Mobile generated (per-machine; overlays hold absolute paths)
+build/android/build/
+build/ios/xcode/overlay.json
+build/ios/xcode/gen/
+build/android/overlay.json
+build/android/gen/
+# Playwright MCP 审计临时产物
+.playwright-mcp/
+
+# Go 桌面 App 构建产物
+/rpgScriptTool.exe
+*.exe
+
+# 本地 AI 工具配置
+/CLAUDE.md
+/GEMINI.md
+.omc/
+/AGENTS.md
+/.agents/
+/.claude/
+/.pi/
+/.trellis/
+
+# 本地设计资料、工作记录与一次性脚本
+/初稿.md
+/需求.md
+/参考图/
+/当前UI图/
+/CHANGES.md
+/_fix_*.py
+/_patch_*.py
+/daochu.py
+/huitui.py
+/assets/clipboard/
+/build/android/.gradle/
