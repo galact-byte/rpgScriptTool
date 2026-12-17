@@ -4,7 +4,7 @@ package clipboard
 
 import "fmt"
 
-func injectOLE(payloads map[string][]byte) error {
+func publishEvent(name string, data []byte, text string) error {
 	return fmt.Errorf("OLE 剪贴板注入仅支持 Windows")
 }
 

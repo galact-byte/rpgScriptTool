@@ -53,7 +53,7 @@ func main() {
 	state.SetWails(app)
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "RPG Script Tool — 变量管理器",
+		Title:            "RPG Script Tool — 星笺工作区",
 		Width:            1280,
 		Height:           800,
 		MinWidth:         960,

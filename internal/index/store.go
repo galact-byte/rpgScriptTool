@@ -23,6 +23,7 @@ type Store struct {
 	fileCount   int
 	lastScan    string
 	projectRoot string
+	catalog     *relationCatalog
 
 	db *storedb.DB
 	// alias: scanned/old name -> current name
@@ -71,6 +72,7 @@ func (s *Store) reloadMetaFromDB() {
 func (s *Store) SetProjectRoot(root string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.catalog = nil
 	s.projectRoot = root
 	s.summaries = make(map[string]*model.VariableSummary)
 	s.traces = make(map[string][]model.VariableCall)
@@ -183,6 +185,7 @@ func (s *Store) ReplaceFileCalls(path, hash string, calls []model.VariableCall) 
 // ResetAll 全量扫描前清空（保留 mapNames / meta）。
 func (s *Store) ResetAll() {
 	s.mu.Lock()
+	s.catalog = nil
 	defer s.mu.Unlock()
 	s.summaries = make(map[string]*model.VariableSummary)
 	s.traces = make(map[string][]model.VariableCall)
@@ -249,6 +252,7 @@ func (s *Store) UpsertManual(name string) error {
 			return fmt.Errorf("保存手工变量失败: %w", err)
 		}
 	}
+	s.catalog = nil
 	delete(s.hidden, name)
 	if _, ok := s.summaries[name]; ok {
 		s.summaries[name].Manual = true
@@ -306,6 +310,7 @@ func (s *Store) DeleteVariables(names []string) (int, error) {
 	}
 	n := 0
 	for _, name := range clean {
+		s.catalog = nil
 		s.hidden[name] = true
 		delete(s.traces, name)
 		delete(s.summaries, name)
@@ -585,6 +590,33 @@ func (s *Store) GetTraces(name string) []model.VariableCall {
 	return out
 }
 
+// Relations 每个变量与每个实际来源只返回一条样本，完整引用按需加载。
+func (s *Store) Relations() []model.VariableCall {
+	type source struct {
+		kind, path     string
+		mapID, eventID int
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]model.VariableCall, 0, len(s.traces))
+	for name, list := range s.traces {
+		if s.hidden[name] {
+			continue
+		}
+		seen := make(map[source]bool)
+		for _, call := range list {
+			key := source{call.SourceType, call.FilePath, call.MapID, call.EventID}
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			call.Variable = name
+			out = append(out, call)
+		}
+	}
+	return out
+}
+
 // TopN 高频变量。
 func (s *Store) TopN(n int) []model.VariableSummary {
 	all := s.ListVariablesPage("", 1, 0).Items
@@ -706,7 +738,11 @@ func (s *Store) removeCallsLocked(calls []model.VariableCall) {
 		for i := len(filtered); i < len(list); i++ {
 			list[i] = model.VariableCall{}
 		}
-		s.traces[c.Variable] = filtered
+		if len(filtered) == 0 {
+			delete(s.traces, c.Variable)
+		} else {
+			s.traces[c.Variable] = filtered
+		}
 	}
 }
 
@@ -717,6 +753,7 @@ func (s *Store) addCallsLocked(calls []model.VariableCall) {
 }
 
 func (s *Store) rebuildSummariesLocked() {
+	s.catalog = nil
 	// 保留 manual 标记
 	manual := map[string]bool{}
 	for name, sum := range s.summaries {

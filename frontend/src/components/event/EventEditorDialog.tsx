@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { SlidersHorizontal } from 'lucide-react';
+import './editor.css';
 import { Dialog } from "@/components/ui/Dialog";
+import { useEventDraft } from './useEventDraft';
+import { HypParameter, parameter } from './HypParameter';
 import { Input, Select } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
@@ -47,6 +50,10 @@ import { HypQuickInsert } from "./HypQuickInsert";
 
 type Props = {
   detail: EventDetail | null;
+  projectRoot?: string;
+  directEdit?: boolean;
+  initialPage?: number;
+  initialLine?: number;
   open: boolean;
   onClose: () => void;
   onSaved?: () => void;
@@ -55,6 +62,7 @@ type Props = {
 type CtxMenu = { x: number; y: number } | null;
 
 const DEFAULT_PAGE = (): EventPageDetail => ({
+  sourcePage: 0,
   index: 0,
   trigger: 0,
   conditions: {
@@ -84,7 +92,7 @@ function named(list: NamedID[] | null | undefined, id: number, fallback: string)
   return hit ? `#${id}` : `${fallback}#${id}`;
 }
 
-function cmdPreview(
+export function cmdPreview(
   c: EventCommandDTO,
   maps: NamedID[],
   commons: CommonEventSummary[],
@@ -95,21 +103,10 @@ function cmdPreview(
 ): string {
   const p = c.parameters || [];
   switch (c.code) {
-    case 101: {
-      // 列表仅显示对话文本（合并后续 401），脸图/说话人只在弹窗编辑时可见
-      if (siblings && typeof idx === "number") {
-        const lines: string[] = [];
-        let i = idx + 1;
-        while (i < siblings.length && siblings[i].code === 401) {
-          lines.push(String(siblings[i].parameters?.[0] ?? ""));
-          i++;
-        }
-        return lines.filter(Boolean).join(" / ").slice(0, 80);
-      }
-      return "";
-    }
+    case 101:
+      return String(p[4] ?? "");
     case 401:
-      return ""; // 并入 101 预览
+    case 405:
     case 108:
     case 408:
     case 355:
@@ -157,6 +154,7 @@ function cmdPreview(
       return `${named(data?.armors, Number(p[0] ?? 1), "防具")} ${sign}${p[3] ?? 1}`;
     }
     case 201: {
+      if (p[0] === 1) return `地图变量 #${p[1]} · X 变量 #${p[2]} · Y 变量 #${p[3]}`;
       const mapId = Number(p[1] ?? 0);
       const m = maps.find((x) => x.id === mapId);
       return `${m ? m.name : `地图${mapId}`} (${p[2]},${p[3]})`;
@@ -514,39 +512,66 @@ function CommandPalette({
   );
 }
 
-export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
+export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot = '', directEdit = false, initialPage, initialLine }: Props) {
   const toast = useToast();
   const [mode, setMode] = useState<"view" | "edit">("edit");
-  const [draft, setDraft] = useState<EventDetail | null>(null);
-  const [pageIdx, setPageIdx] = useState(0);
-  const [cmdIdx, setCmdIdx] = useState(0);
+  const {draft, baseline, setDraft, pageIdx, setPageIdx, cmdIdx, setCmdIdx, begin, finish, saved, move, canUndo, canRedo, autoStatus} = useEventDraft(projectRoot, open);
   const [saving, setSaving] = useState(false);
+  const confirmClose = useRef<HTMLDialogElement>(null);
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(baseline), [draft, baseline]);
+  useEffect(() => {
+    if (!open || !dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [open, dirty]);
+  const requestClose = () => {
+    if (saving) return;
+    if (dirty) confirmClose.current?.showModal();
+    else if (finish()) onClose();
+    else toast.push('无法清除本地草稿，请检查存储后重试。','err');
+  };
   const [snapshot, setSnapshot] = useState(true);
-  const [previewOpen, setPreviewOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(true);
   const [sys, setSys] = useState<SystemLists | null>(null);
   const [commons, setCommons] = useState<CommonEventSummary[]>([]);
   const [maps, setMaps] = useState<NamedID[]>([]);
   const [dataLists, setDataLists] = useState<ProjectDataLists | null>(null);
-  const [bgmList, setBgmList] = useState<AudioFile[]>([]);
-  const [seList, setSeList] = useState<AudioFile[]>([]);
+  const [audioList, setAudioList] = useState<AudioFile[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [hypOpen, setHypOpen] = useState<"script" | "te" | null>(null);
   const [cmdDialog, setCmdDialog] = useState(false);
+  const [editingCommand, stageCommand] = useState<EventCommandDTO | null>(null);
   const [tileOpen, setTileOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<CtxMenu>(null);
   const [picker, setPicker] = useState<null | {
-    type: "switch" | "variable" | "item" | "map" | "common" | "weapon" | "armor" | "audio-bgm" | "audio-se";
+    type: "switch" | "variable" | "item" | "map" | "common" | "weapon" | "armor" | "audio";
     field?: string;
   }>(null);
+  useEffect(() => {
+    if (!open || mode !== 'edit' || saving || cmdDialog || picker || tileOpen || hypOpen || paletteOpen) return;
+    const keys = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (!e.ctrlKey && !e.metaKey) || document.querySelector('dialog[open]')) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable=true]')) return;
+      const key = e.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      e.preventDefault();
+      move(key === 'y' || e.shiftKey ? 'future' : 'past');
+    };
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  });
   const [livePreview, setLivePreview] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!open || !detail) return;
-    setDraft(JSON.parse(JSON.stringify(detail)));
-    setPageIdx(0);
-    setCmdIdx(0);
+    setCmdDialog(directEdit);
+    stageCommand(null);
+    const notice = begin(detail, initialPage, initialLine);
+    if (notice) toast.push(notice, 'err');
     setMode("edit");
     setLivePreview(detail.pages?.[0]?.readableXml || detail.pages?.[0]?.readable || "");
     EventService.GetSystemLists()
@@ -561,17 +586,21 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
     EventService.GetProjectDataLists()
       .then((d) => setDataLists(d as ProjectDataLists))
       .catch(() => {});
-    EventService.ListAudioBGM()
-      .then((a) => setBgmList((a as AudioFile[]) || []))
-      .catch(() => {});
-    EventService.ListAudioSE()
-      .then((a) => setSeList((a as AudioFile[]) || []))
-      .catch(() => {});
+
   }, [open, detail?.eventId, detail?.mapId]);
 
   const page: EventPageDetail | undefined = draft?.pages?.[pageIdx];
   const list = page?.list || [];
-  const cur = list[cmdIdx];
+  const cur = editingCommand ?? list[cmdIdx];
+  const audio = open && cmdDialog ? audioSources[cur?.code] : undefined;
+  useEffect(() => {
+    setAudioList([]);
+    if (!audio) return;
+    let active = true;
+    audio.load().then(items => { if (active) setAudioList(items ?? []); })
+      .catch(e => { if (active) toast.push(`无法读取 ${audio.title}：${String(e)}`, 'err'); });
+    return () => { active = false; };
+  }, [audio, projectRoot, toast]);
 
   const schedulePreview = useCallback((cmds: EventCommandDTO[]) => {
     if (previewTimer.current) clearTimeout(previewTimer.current);
@@ -618,19 +647,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
   };
 
   const setCmd = (idx: number, cmd: EventCommandDTO) => {
-    const next = [...list];
-    // 205 改动时同步 505
-    if (cmd.code === 205) {
-      // 删掉紧随其后的旧 505
-      let end = idx + 1;
-      while (end < next.length && next[end].code === 505) end++;
-      const conts = expandMoveRoute505(cmd);
-      next.splice(idx, end - idx, cmd, ...conts);
-      updateList(next);
-      return;
-    }
-    next[idx] = cmd;
-    updateList(next);
+    if (idx === cmdIdx && cmdDialog) stageCommand(cmd);
   };
 
   const insertCmds = (cmds: EventCommandDTO[]) => {
@@ -714,11 +731,13 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
     setPageIdx(pages.length - 1);
   };
 
-  const save = async () => {
-    if (!draft) return;
+  const save = async (closeAfter = false) => {
+    if (!draft || saving) return;
+    confirmClose.current?.close();
     setSaving(true);
     try {
       const snapId = await EventService.UpdateMapEvent({
+        revision: draft.revision,
         mapId: draft.mapId,
         eventId: draft.eventId,
         name: draft.name,
@@ -732,10 +751,16 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
         snapshot,
       });
       toast.push(`已保存事件 #${draft.eventId}${snapId ? ` · 快照#${snapId}` : ""}`);
+      if (!saved(draft)) toast.push('工程已保存，但旧的本地草稿未能清除。', 'err');
       onSaved?.();
-      const d = (await EventService.GetEventDetail(draft.mapId, draft.eventId)) as EventDetail;
-      setDraft(JSON.parse(JSON.stringify(d)));
-      setMode("view");
+      if (closeAfter) return onClose();
+      try {
+        const d = await EventService.GetEventDetail(draft.mapId, draft.eventId);
+        saved(d);
+        setMode("view");
+      } catch (err) {
+        toast.push(`事件已保存，重新读取失败，请关闭后重开：${String(err)}`, "err");
+      }
     } catch (e) {
       toast.push(String(e), "err");
     } finally {
@@ -752,11 +777,11 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
     <>
       <Dialog
         open={open}
-        onClose={onClose}
+        onClose={requestClose}
         title={`${draft.mapName} · #${draft.eventId} ${draft.name || "未命名"}`}
         full
         footer={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="event-actions flex flex-wrap items-center gap-2">
             <div className="flex gap-1 rounded-lg bg-muted p-0.5">
               <Button size="sm" variant={mode === "view" ? "default" : "ghost"} onClick={() => setMode("view")}>
                 <Eye className="h-3.5 w-3.5" /> 预览
@@ -765,11 +790,16 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                 <Pencil className="h-3.5 w-3.5" /> 编辑
               </Button>
             </div>
-            {(draft.variables || []).slice(0, 8).map((v) => (
-              <Badge key={v} className="border-violet-200 bg-violet-100 text-violet-700 dark:border-violet-800 dark:bg-violet-950/70 dark:text-violet-300">
-                {v}
-              </Badge>
-            ))}
+            {mode === 'edit' && <>
+              <Button size="sm" variant="ghost" disabled={saving || !canUndo} onClick={() => move('past')}>撤销</Button>
+              <Button size="sm" variant="ghost" disabled={saving || !canRedo} onClick={() => move('future')}>重做</Button>
+              {autoStatus && <span role="status" className={autoStatus.includes('失败') ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>{autoStatus}</span>}
+              {dirty && projectRoot && <Button size="sm" variant="outline" disabled={saving} title="保存在本机，重启后可继续编辑，不写入游戏" onClick={() => {
+                if (!finish(true)) return toast.push('暂存失败，请检查本机存储空间和权限。编辑内容仍在窗口中。','err');
+                onClose(); toast.push('草稿已暂存在本机');
+              }}>暂存并关闭</Button>}
+            </>}
+
             <Button
               size="sm"
               variant="outline"
@@ -793,23 +823,23 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                     <input type="checkbox" checked={snapshot} onChange={(e) => setSnapshot(e.target.checked)} />
                     保存前快照
                   </label>
-                  <Button size="sm" onClick={save} disabled={saving}>
+                  <Button size="sm" onClick={() => void save()} disabled={saving}>
                     <Save className="h-3.5 w-3.5" /> {saving ? "保存中…" : "保存到工程"}
                   </Button>
                 </>
               )}
-              <Button size="sm" variant="outline" onClick={onClose}>
+              <Button size="sm" variant="outline" onClick={requestClose} disabled={saving}>
                 关闭
               </Button>
             </div>
           </div>
         }
       >
-        <div className="flex h-full min-h-0 flex-col" onClick={() => setCtxMenu(null)}>
+        <div className="book-editor flex h-full min-h-0 flex-col" onClick={() => setCtxMenu(null)}>
           {/* 顶栏：事件名 + 页签 */}
           <div className="shrink-0 space-y-2 border-b border-border bg-muted/80 px-4 py-3">
             {mode === "edit" && (
-              <div className="grid gap-2 sm:grid-cols-4">
+              <div className="event-fields grid gap-2 sm:grid-cols-4">
                 <label className="text-xs text-muted-foreground sm:col-span-2">
                   事件名
                   <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
@@ -835,7 +865,8 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                 </div>
               </div>
             )}
-            <div className="flex items-center gap-1 overflow-auto">
+            <div className="event-tabs flex items-center gap-1 overflow-auto">
+              <button type="button" aria-expanded={settingsOpen} className="settings-toggle" onClick={() => setSettingsOpen(v => !v)}><SlidersHorizontal size={16}/>事件页设置</button>
               {(draft.pages || []).map((p, i) => (
                 <button
                   key={i}
@@ -852,7 +883,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                 >
                   页 {i + 1}
                   <span className={cn("ml-1.5 opacity-70", pageIdx === i ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                    {triggerLabel(p.trigger).slice(0, 2)}
+                    {triggerLabel(p.trigger ?? 0)}
                   </span>
                 </button>
               ))}
@@ -864,7 +895,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                   <Button size="sm" variant="outline" className="h-7 px-2" onClick={copyPage} title="复制当前页">
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
-                  <Button size="sm" variant="danger" className="h-7 px-2" onClick={removePage} title="删除当前页">
+                  <Button size="sm" variant="ghost" disabled={(draft.pages?.length ?? 0) < 2} className="h-7 px-2" onClick={removePage} title="删除当前页">
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -875,14 +906,14 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
           {page && (
             <div
               className={cn(
-                "grid min-h-0 flex-1 grid-cols-1",
-                previewOpen ? "lg:grid-cols-[240px_1fr_320px]" : "lg:grid-cols-[240px_1fr]"
+                'event-grid grid min-h-0 flex-1',
+                settingsOpen && 'with-settings', previewOpen && 'with-preview'
               )}
             >
               {/* 左：出现条件 */}
-              <aside className="min-h-0 overflow-auto border-b border-border bg-muted p-3 lg:border-b-0 lg:border-r">
+              {settingsOpen && <aside className="event-settings min-h-0 overflow-auto border-r border-border p-3">
                 <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  出现条件 / 触发
+                  出现条件
                 </h4>
                 {mode === "view" ? (
                   <ConditionsView page={page} switchName={switchName} varName={varName} />
@@ -906,15 +937,15 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                       onId={(id) => updatePage({ conditions: { ...page.conditions, switch2Id: id } })}
                       onPick={() => setPicker({ type: "switch", field: "switch2Id" })}
                     />
-                    <label className="flex flex-wrap items-center gap-1.5">
-                      <input
+                    <div className="variable-condition">
+                      <label><input
                         type="checkbox"
                         checked={!!page.conditions?.variableValid}
                         onChange={(e) =>
                           updatePage({ conditions: { ...page.conditions, variableValid: e.target.checked } })
                         }
                       />
-                      <span className="w-10">变量≥</span>
+                      变量</label>
                       <button
                         type="button"
                         className="min-w-0 flex-1 truncate rounded-md border border-border bg-card px-2 py-1 text-left text-xs font-medium text-card-foreground hover:border-primary/40"
@@ -923,16 +954,9 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                       >
                         {varName(page.conditions?.variableId ?? 1)}
                       </button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 px-2"
-                        onClick={() => setPicker({ type: "variable", field: "variableId" })}
-                      >
-                        选
-                      </Button>
                       <span className="text-muted-foreground">≥</span>
                       <Input
+                        aria-label="变量下限"
                         className="h-7 w-14"
                         type="number"
                         value={page.conditions?.variableValue ?? 0}
@@ -942,7 +966,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                           })
                         }
                       />
-                    </label>
+                    </div>
                     <label className="flex items-center gap-1.5">
                       <input
                         type="checkbox"
@@ -984,32 +1008,33 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                     </label>
                   </div>
                 )}
-              </aside>
+                {!!draft.variables?.length && <section className="event-variables"><h4>事件引用的变量</h4>{draft.variables.map(v => <p key={v}>{v}</p>)}</section>}
+              </aside>}
 
               {/* 中：指令列表 + 参数 */}
               <section className="relative flex min-h-0 flex-col border-b border-border lg:border-b-0 lg:border-r">
                 {mode === "edit" && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border bg-card px-2 py-1.5">
+                  <div className="command-tools flex shrink-0 flex-wrap items-center gap-1 border-b border-border bg-card px-2 py-1.5">
                     <Button size="sm" variant="secondary" onClick={() => setPaletteOpen(true)}>
                       <Plus className="h-3.5 w-3.5" /> 插入指令
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => moveCmd(-1)} title="上移">
+                    <Button size="sm" variant="outline" disabled={!cmdIdx || !cur?.code || !list[cmdIdx-1]?.code} onClick={() => moveCmd(-1)} title="上移">
                       <ChevronUp className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => moveCmd(1)} title="下移">
+                    <Button size="sm" variant="outline" disabled={!cur?.code || !list[cmdIdx+1]?.code} onClick={() => moveCmd(1)} title="下移">
                       <ChevronDown className="h-3.5 w-3.5" />
                     </Button>
-                    <Button size="sm" variant="danger" onClick={removeCmd} title="删除">
+                    <Button size="sm" variant="ghost" disabled={!cur?.code} onClick={removeCmd} title="删除">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                     <span className="ml-auto text-[10px] text-muted-foreground">
-                      右键列表插入 · {list.length} 条 · #{cmdIdx + 1}
+                      {cur?.code ? `第 ${cmdIdx + 1} 行` : '末尾'} · {list.filter(c => c.code).length} 条指令
                     </span>
                   </div>
                 )}
 
                 <ul
-                  className="min-h-0 flex-1 overflow-auto bg-[#1e2433] font-mono text-[12px] leading-snug text-[#c8d0e0]"
+                  className="min-h-0 flex-1 overflow-auto bg-card font-mono text-sm leading-relaxed text-foreground"
                   onContextMenu={(e) => {
                     if (mode !== "edit") return;
                     e.preventDefault();
@@ -1017,22 +1042,26 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                   }}
                 >
                   {list.map((c, i) => {
-                    const preview = cmdPreview(c, maps, commons, sys, dataLists, list, i);
+                    const parsed = parameter(c);
+                    const preview = parsed?.label ?? cmdPreview(c, maps, commons, sys, dataLists, list, i);
                     const isEnd = c.code === 0;
                     const isRouteStep = c.code === 505;
                     const title = isEnd
-                      ? ""
+                      ? '末尾'
                       : isRouteStep
                         ? preview || "路线步骤"
-                        : cmdLabel(c.code);
+                        : parsed?.te ? 'TE 判断' : cmdLabel(c.code);
                     const sub = isRouteStep ? "" : preview;
                     return (
-                      <li key={i}>
+                      <li key={i} data-command-line={i} title={`指令代码 ${c.code}`}>
                         <button
                           type="button"
-                          onClick={() => {
-                            setCmdIdx(i);
-                            if (mode === "edit" && c.code !== 0 && c.code !== 505) setCmdDialog(true);
+                          onClick={() => setCmdIdx(i)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' && mode === 'edit' && !isEnd && !isRouteStep) {
+                              setCmdIdx(i);
+                              setCmdDialog(true);
+                            }
                           }}
                           onDoubleClick={() => {
                             setCmdIdx(i);
@@ -1042,7 +1071,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                             "flex w-full items-start gap-1.5 border-l-2 px-2 py-0.5 text-left transition",
                             i === cmdIdx
                               ? "border-amber-400 bg-muted text-foreground"
-                              : "border-transparent hover:bg-[#252c3d]",
+                              : "border-transparent hover:bg-muted",
                             isEnd && "text-muted-foreground"
                           )}
                           style={{ paddingLeft: 8 + (c.indent || 0) * 14 }}
@@ -1061,16 +1090,16 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
                                       : "text-muted-foreground"
                             )}
                           >
-                            ◆
+                            {i + 1}
                           </span>
                           <span className="w-8 shrink-0 font-sans text-[11px] text-muted-foreground">
                             {c.code !== 0 && !isRouteStep ? c.code : isRouteStep ? "·" : ""}
                           </span>
-                          <span className="shrink-0 font-sans font-medium text-[#e8ecf4]">
+                          <span className="shrink-0 font-sans font-medium text-foreground">
                             {title}
                           </span>
                           {sub && (
-                            <span className="min-w-0 truncate font-sans text-[#9aa8c0]">{sub}</span>
+                            <span className="min-w-0 truncate font-sans text-muted-foreground">{sub}</span>
                           )}
                         </button>
                       </li>
@@ -1114,7 +1143,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
 
                 {mode === "edit" && (
                   <div className="shrink-0 border-t border-border bg-muted px-3 py-2 text-[11px] text-muted-foreground">
-                    单击指令打开编辑弹窗 · 右键插入新指令 · 坐标请用「格子画布」
+                    单击选中 · 双击或 Enter 编辑 · 右键插入指令
                   </div>
                 )}
               </section>
@@ -1146,6 +1175,16 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
         </div>
       </Dialog>
 
+      {saving && <div className="fixed inset-0 z-[200] cursor-wait" aria-label="正在保存" />}
+      <dialog ref={confirmClose} aria-labelledby="close-event-title" className="m-auto w-[28rem] rounded-xl border border-border bg-background p-6 text-foreground shadow-xl backdrop:bg-black/35">
+        <h2 id="close-event-title" className="text-base font-semibold">有未保存的事件修改</h2>
+        <p className="my-5 break-words text-sm">是否将「{draft.name || "未命名事件"}」的修改保存到工程？</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button autoFocus className="min-h-11" variant="outline" onClick={() => confirmClose.current?.close()}>继续编辑</Button>
+          <Button className="ml-auto min-h-11 text-destructive" variant="ghost" onClick={() => { confirmClose.current?.close(); if (finish()) onClose(); else toast.push('无法清除本地草稿，已保留编辑内容。','err'); }}>放弃修改</Button>
+          <Button className="min-h-11" onClick={() => void save(true)}>保存并关闭</Button>
+        </div>
+      </dialog>
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -1169,9 +1208,9 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
         maps={maps}
         sys={sys}
         dataLists={dataLists}
-        bgmList={bgmList}
-        seList={seList}
-        onClose={() => setCmdDialog(false)}
+        audioList={audioList}
+        onClose={() => { stageCommand(null); setCmdDialog(false); }}
+        stageCommand={stageCommand}
         onChangeList={(next, keepIdx) => {
           updateList(next);
           if (typeof keepIdx === "number") setCmdIdx(keepIdx);
@@ -1199,7 +1238,12 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
         title="选择开关"
         items={(sys?.switches || []).map((s) => ({ id: s.id, name: s.name }))}
         onPick={(id) => {
-          if (!page || !picker?.field) return;
+          if (!page) return;
+          if (!picker?.field) {
+            if (cur) applyPickerToCmd(cur, 'switch', id, stageCommand);
+            setPicker(null);
+            return;
+          }
           if (picker.field === "switch1Id" || picker.field === "switch2Id") {
             updatePage({ conditions: { ...page.conditions, [picker.field]: id } as any });
           }
@@ -1283,35 +1327,16 @@ export function EventEditorDialog({ detail, open, onClose, onSaved }: Props) {
         }}
       />
       <IdNameListPicker
-        open={picker?.type === "audio-bgm"}
+        open={picker?.type === 'audio'}
         onClose={() => setPicker(null)}
-        title="选择 BGM"
-        items={bgmList.map((a, i) => ({ id: i + 1, name: a.name }))}
-        onPick={(id) => {
-          const a = bgmList[id - 1];
-          if (a && cur && (cur.code === 241 || cur.code === 245 || cur.code === 249)) {
-            const prev = (cur.parameters?.[0] as any) || {};
-            setCmd(cmdIdx, {
-              ...cur,
-              parameters: [{ name: a.name, volume: prev.volume ?? 90, pitch: prev.pitch ?? 100, pan: prev.pan ?? 0 }],
-            });
-          }
-          setPicker(null);
-        }}
-      />
-      <IdNameListPicker
-        open={picker?.type === "audio-se"}
-        onClose={() => setPicker(null)}
-        title="选择 SE"
-        items={seList.map((a, i) => ({ id: i + 1, name: a.name }))}
-        onPick={(id) => {
-          const a = seList[id - 1];
-          if (a && cur && cur.code === 250) {
-            const prev = (cur.parameters?.[0] as any) || {};
-            setCmd(cmdIdx, {
-              ...cur,
-              parameters: [{ name: a.name, volume: prev.volume ?? 90, pitch: prev.pitch ?? 100, pan: prev.pan ?? 0 }],
-            });
+        title={`选择${audio?.title ?? '音频'}`}
+        items={audioList.map((a,i) => ({id:i+1,name:a.name}))}
+        onPick={id => {
+          const file = audioList[id-1];
+          if (file && cur && audio) {
+            const params = [...(cur.parameters ?? [])];
+            params[0] = {volume:90,pitch:100,pan:0,...(params[0] as object),name:file.name};
+            stageCommand({...cur,parameters:params});
           }
           setPicker(null);
         }}
@@ -1367,10 +1392,8 @@ function CondSwitchRow({
   onPick: () => void;
 }) {
   return (
-    <div className="space-y-0.5">
-      <label className="flex flex-wrap items-center gap-1.5">
-        <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
-        <span className="w-10 shrink-0">{label}</span>
+    <div className="switch-condition">
+      <label><input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)} />{label}</label>
         <button
           type="button"
           onClick={onPick}
@@ -1379,10 +1402,7 @@ function CondSwitchRow({
         >
           {nameHint || `#${id}`}
         </button>
-        <Button size="sm" variant="outline" className="h-7 px-2" onClick={onPick}>
-          选
-        </Button>
-      </label>
+
     </div>
   );
 }
@@ -1438,14 +1458,22 @@ function ConditionsView({
   );
 }
 
+const audioSources: Record<number,{title:string;load:()=>Promise<AudioFile[] | null>}> = {
+  241: {title:'背景音乐 BGM',load:EventService.ListAudioBGM},
+  245: {title:'环境音 BGS',load:EventService.ListAudioBGS},
+  249: {title:'音乐效果 ME',load:EventService.ListAudioME},
+  250: {title:'音效 SE',load:EventService.ListAudioSE},
+};
+
 function CommandFields({
+  jsonText, setJsonText, invalidJson,
+  hasCancelBranch,
   cmd,
   commons,
   maps,
   sys,
   dataLists,
-  bgmList,
-  seList,
+  audioList,
   onChange,
   onOpenPicker,
 }: {
@@ -1454,9 +1482,12 @@ function CommandFields({
   maps: NamedID[];
   sys: SystemLists | null;
   dataLists: ProjectDataLists | null;
-  bgmList: AudioFile[];
-  seList: AudioFile[];
+  audioList: AudioFile[];
   onChange: (c: EventCommandDTO) => void;
+  jsonText: string | null;
+  setJsonText: (value:string) => void;
+  invalidJson: boolean;
+  hasCancelBranch: boolean;
   onOpenPicker: (
     type:
       | "switch"
@@ -1466,8 +1497,7 @@ function CommandFields({
       | "common"
       | "weapon"
       | "armor"
-      | "audio-bgm"
-      | "audio-se"
+      | "audio"
   ) => void;
 }) {
   const p = [...(cmd.parameters || [])];
@@ -1521,29 +1551,29 @@ function CommandFields({
   }
 
   if (cmd.code === 102) {
-    const choices = Array.isArray(p[0]) ? (p[0] as string[]).join("\n") : "";
+    const choices = Array.isArray(p[0]) ? p[0].map(String) : [];
     return (
       <div className="space-y-2 text-xs">
-        <label className="block">
-          选项（每行一个）
-          <textarea
-            className="mt-1 min-h-[60px] w-full rounded-lg border border-border p-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
-            value={choices}
-            onChange={(e) =>
-              setP(
-                0,
-                e.target.value
-                  .split(/\r?\n/)
-                  .map((s) => s.trim())
-                  .filter(Boolean)
-              )
-            }
-          />
-        </label>
-        <label>
-          取消类型 (-2分支 -1禁止 0..n)
-          <Input type="number" value={Number(p[1] ?? -2)} onChange={(e) => setP(1, Number(e.target.value))} />
-        </label>
+        {choices.map((text,i) => <label className="block" key={i}>选项 {i+1}
+          <Input value={text} onChange={e => setP(0,choices.map((v,j)=>i===j?e.target.value:v))}/>
+        </label>)}
+        <div className="grid grid-cols-2 gap-3">
+          <label>取消时<Select value={String(p[1])} onChange={e=>setP(1,Number(e.target.value))}>
+            <option value={-1}>禁止取消</option>
+            {hasCancelBranch && <option value={-2}>进入取消分支</option>}
+            {choices.map((text,i)=><option value={i} key={i}>{i+1}. {text}</option>)}
+          </Select></label>
+          <label>默认选项<Select value={String(p[2])} onChange={e=>setP(2,Number(e.target.value))}>
+            <option value={-1}>不预选</option>
+            {choices.map((text,i)=><option value={i} key={i}>{i+1}. {text}</option>)}
+          </Select></label>
+          <label>显示位置<Select value={String(p[3])} onChange={e=>setP(3,Number(e.target.value))}>
+            {['左侧','居中','右侧'].map((s,i)=><option key={s} value={i}>{s}</option>)}
+          </Select></label>
+          <label>窗口背景<Select value={String(p[4])} onChange={e=>setP(4,Number(e.target.value))}>
+            {['窗口','暗淡','透明'].map((s,i)=><option key={s} value={i}>{s}</option>)}
+          </Select></label>
+        </div>
       </div>
     );
   }
@@ -1554,7 +1584,12 @@ function CommandFields({
       <div className="space-y-2 text-xs">
         <label>
           条件类型
-          <Select value={String(t)} onChange={(e) => setP(0, Number(e.target.value))}>
+          <Select aria-label="条件类型" value={String(t)} onChange={e => {
+            const type=Number(e.target.value);
+            const defaults:Record<number,unknown[]>={0:[0,1,0],1:[1,1,0,0,0],2:[2,'A',0],12:[12,'']};
+            onChange({...cmd,parameters:defaults[type]});
+          }}>
+            {![0,1,2,12].includes(t) && <option value={t}>其他条件（保留原参数）</option>}
             <option value="0">开关</option>
             <option value="1">变量</option>
             <option value="2">独立开关</option>
@@ -1598,6 +1633,12 @@ function CommandFields({
               <option value="4">＜</option>
               <option value="5">≠</option>
             </Select>
+            <Select aria-label="比较对象" value={String(p[2] ?? 0)} onChange={e=>{
+              const kind=Number(e.target.value);
+              onChange({...cmd,parameters:[1,p[1],kind,kind?1:0,p[4]]});
+            }}>
+              <option value="0">常数</option><option value="1">变量编号</option>
+            </Select>
             <Input
               type="number"
               className="w-20"
@@ -1614,13 +1655,18 @@ function CommandFields({
           />
         )}
         {t === 2 && (
-          <Select value={String(p[1] ?? "A")} onChange={(e) => setP(1, e.target.value)}>
+          <div className="grid grid-cols-2 gap-3">
+          <Select aria-label="独立开关" value={String(p[1] ?? "A")} onChange={(e) => setP(1, e.target.value)}>
             {["A", "B", "C", "D"].map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
           </Select>
+          <Select aria-label="要求状态" value={String(p[2] ?? 0)} onChange={e=>setP(2,Number(e.target.value))}>
+            <option value="0">开启</option><option value="1">关闭</option>
+          </Select>
+          </div>
         )}
       </div>
     );
@@ -1678,7 +1724,7 @@ function CommandFields({
     return (
       <div className="grid grid-cols-2 gap-2 text-xs">
         <label>
-          变量起
+          起始变量
           <div className="mt-1 flex gap-1">
             <Input type="number" value={Number(p[0] ?? 1)} onChange={(e) => setP(0, Number(e.target.value) || 1)} />
             <Button size="sm" variant="outline" onClick={() => onOpenPicker("variable")}>
@@ -1687,21 +1733,30 @@ function CommandFields({
           </div>
         </label>
         <label>
-          变量止
+          结束变量
           <Input type="number" value={Number(p[1] ?? 1)} onChange={(e) => setP(1, Number(e.target.value) || 1)} />
         </label>
         <label>
-          运算 0设1+2-3*4/5%
-          <Input type="number" value={Number(p[2] ?? 0)} onChange={(e) => setP(2, Number(e.target.value) || 0)} />
+          运算方式
+          <Select aria-label="运算方式" value={String(p[2] ?? 0)} onChange={e => setP(2, Number(e.target.value))}>
+            {['设为','加上','减去','乘以','除以','取余'].map((name,i) => <option key={i} value={i}>{name}</option>)}
+          </Select>
         </label>
         <label>
-          操作数类型 0常数
-          <Input type="number" value={Number(p[3] ?? 0)} onChange={(e) => setP(3, Number(e.target.value) || 0)} />
+          数值来源
+          <Select value={String(p[3] ?? 0)} onChange={e => {
+            const kind=Number(e.target.value);
+            const tail = [[0],[1],[0,1],[0,1,0],['0']][kind];
+            onChange({...cmd,parameters:[...p.slice(0,3),kind,...tail]});
+          }}>
+            {['常数','变量','随机数','游戏数据','脚本'].map((name,i) => <option key={i} value={i}>{name}</option>)}
+          </Select>
         </label>
-        <label className="col-span-2">
-          值
-          <Input type="number" value={Number(p[4] ?? 0)} onChange={(e) => setP(4, Number(e.target.value) || 0)} />
-        </label>
+        {Number(p[3]) === 4 ? <label className="col-span-2">脚本表达式
+          <Input value={String(p[4] ?? '')} onChange={e => setP(4,e.target.value)} />
+        </label> : (Number(p[3]) === 3 ? ['数据类型编号','参数一','参数二'] : Number(p[3]) === 2 ? ['最小值','最大值'] : [Number(p[3]) === 1 ? '变量编号' : '常数']).map((name,i) => (
+          <label key={name}>{name}<Input aria-label={name} type="number" value={Number(p[4+i] ?? 0)} onChange={e => setP(4+i,Number(e.target.value))}/></label>
+        ))}
         <p className="col-span-2 text-muted-foreground">{named(sys?.variables, Number(p[0] ?? 1), "变量")}</p>
       </div>
     );
@@ -1798,9 +1853,13 @@ function CommandFields({
   if (cmd.code === 201) {
     const mapId = Number(p[1] ?? 1);
     const m = maps.find((x) => x.id === mapId);
+    const indirect = Number(p[0]) === 1;
     return (
-      <div className="grid grid-cols-2 gap-2 text-xs">
-        <label className="col-span-2">
+      <div className="grid grid-cols-2 gap-3 text-xs">
+        <label className="col-span-2">目的地来源<Select value={indirect?'1':'0'} onChange={e=>setP(0, Number(e.target.value))}>
+          <option value="0">指定地图和坐标</option><option value="1">从变量读取</option>
+        </Select></label>
+        {indirect ? <label className="col-span-2">地图变量编号<Input type="number" min={1} value={mapId} onChange={e=>setP(1,Number(e.target.value))}/></label> : <label className="col-span-2">
           地图
           <div className="mt-1 flex gap-2">
             <Input type="number" className="w-24" value={mapId} onChange={(e) => setP(1, Number(e.target.value) || 1)} />
@@ -1813,23 +1872,16 @@ function CommandFields({
               #{m.id} {m.name}
             </p>
           )}
-        </label>
-        <label>
-          X
-          <Input type="number" value={Number(p[2] ?? 0)} onChange={(e) => setP(2, Number(e.target.value) || 0)} />
-        </label>
-        <label>
-          Y
-          <Input type="number" value={Number(p[3] ?? 0)} onChange={(e) => setP(3, Number(e.target.value) || 0)} />
-        </label>
-        <label>
-          方向 0保2下4左6右8上
-          <Input type="number" value={Number(p[4] ?? 0)} onChange={(e) => setP(4, Number(e.target.value) || 0)} />
-        </label>
-        <label>
-          淡入淡出 0黑1白2无
-          <Input type="number" value={Number(p[5] ?? 0)} onChange={(e) => setP(5, Number(e.target.value) || 0)} />
-        </label>
+        </label>}
+        {['X','Y'].map((axis,i)=><label key={axis}>{axis}{indirect?' 坐标变量编号':' 坐标'}
+          <Input type="number" min={indirect?1:0} value={Number(p[i+2] ?? 0)} onChange={e=>setP(i+2,Number(e.target.value))}/>
+        </label>)}
+        <label>到达后朝向<Select value={String(p[4])} onChange={e=>setP(4,Number(e.target.value))}>
+          {['保持不变','向下','向左','向右','向上'].map((s,i)=><option key={s} value={2*i}>{s}</option>)}
+        </Select></label>
+        <label>转场效果<Select value={String(p[5])} onChange={e=>setP(5,Number(e.target.value))}>
+          {['淡出至黑色','淡出至白色','无淡入淡出'].map((s,i)=><option key={s} value={i}>{s}</option>)}
+        </Select></label>
       </div>
     );
   }
@@ -1922,8 +1974,10 @@ function CommandFields({
     return (
       <div className="grid grid-cols-2 gap-2 text-xs">
         <label>
-          角色 (-1玩家 0本事件)
-          <Input type="number" value={char} onChange={(e) => setP(0, Number(e.target.value))} />
+          显示对象<Select value={String(char>0?1:char)} onChange={e=>setP(0,Number(e.target.value))}>
+            <option value={-1}>玩家</option><option value={0}>本事件</option><option value={1}>指定事件</option>
+          </Select>
+          {char>0 && <Input aria-label="目标事件编号" type="number" min={1} value={char} onChange={e=>setP(0,Math.max(1,Math.floor(Number(e.target.value))))}/>}
         </label>
         <label>
           气球
@@ -1957,12 +2011,11 @@ function CommandFields({
 
   if (cmd.code === 241 || cmd.code === 245 || cmd.code === 249 || cmd.code === 250) {
     const a = (p[0] as any) || { name: "", volume: 90, pitch: 100, pan: 0 };
-    const isSE = cmd.code === 250;
-    const isME = cmd.code === 249;
+    const source = audioSources[cmd.code];
     return (
       <div className="grid grid-cols-2 gap-2 text-xs">
         <label className="col-span-2">
-          文件名
+          {source.title} 文件名
           <div className="mt-1 flex gap-2">
             <Input
               value={String(a.name || "")}
@@ -1971,19 +2024,19 @@ function CommandFields({
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => onOpenPicker(isSE || isME ? "audio-se" : "audio-bgm")}
+              onClick={() => onOpenPicker('audio')}
             >
               选择…
             </Button>
           </div>
-          {(isSE ? seList : bgmList).length > 0 && (
+          {audioList.length > 0 && (
             <Select
               className="mt-1"
               value={String(a.name || "")}
               onChange={(e) => setP(0, { ...a, name: e.target.value })}
             >
               <option value="">（列表）</option>
-              {(isSE ? seList : bgmList).map((f) => (
+              {audioList.map((f) => (
                 <option key={f.name} value={f.name}>
                   {f.name}
                 </option>
@@ -2055,16 +2108,12 @@ function CommandFields({
     <label className="block text-[11px] text-muted-foreground">
       高级 JSON 参数（code {cmd.code}）：
       <textarea
-        className="mt-1 min-h-[50px] w-full rounded border border-border p-1 font-mono text-[10px]"
-        value={JSON.stringify(p)}
-        onChange={(e) => {
-          try {
-            onChange({ ...cmd, parameters: JSON.parse(e.target.value) });
-          } catch {
-            /* ignore */
-          }
-        }}
+        className="mt-2 min-h-32 w-full rounded border border-border p-3 font-mono text-sm"
+        value={jsonText ?? JSON.stringify(p, null, 2)}
+        aria-invalid={invalidJson}
+        onChange={e => setJsonText(e.target.value)}
       />
+      {invalidJson && <span role="alert" className="text-sm text-destructive">请输入有效的 JSON 数组，例如 [1, 2]。</span>}
     </label>
   );
 }
@@ -2078,6 +2127,7 @@ function MoveRouteEditor({
   onChange: (c: EventCommandDTO) => void;
 }) {
   const charId = Number(cmd.parameters?.[0] ?? -1);
+  const [category,setCategory]=useState(0);
   const route = (cmd.parameters?.[1] as any) || {
     list: [{ code: 0, parameters: [] }],
     repeat: false,
@@ -2097,7 +2147,7 @@ function MoveRouteEditor({
     const list = [...next.list.filter((s) => s.code !== 0), { code: 0, parameters: [] }];
     onChange({
       ...cmd,
-      parameters: [char, { ...next, list }],
+      parameters: [char, { ...route, ...next, list }],
     });
   };
 
@@ -2123,24 +2173,16 @@ function MoveRouteEditor({
   return (
     <div className="space-y-2 text-xs">
       <div className="grid grid-cols-2 gap-2">
-        <label>
-          角色 (-1玩家 0本事件 &gt;0事件ID)
-          <Input
-            type="number"
-            value={charId}
-            onChange={(e) =>
-              commit(
-                {
-                  list: steps,
-                  repeat: !!route.repeat,
-                  skippable: !!route.skippable,
-                  wait: route.wait !== false,
-                },
-                Number(e.target.value)
-              )
-            }
-          />
-        </label>
+        <div className="flex items-end gap-2">
+          <label className="flex-1">移动对象
+            <Select aria-label="移动对象" value={String(Math.min(1,charId))} onChange={e=>commit({...route,list:steps},Number(e.target.value))}>
+              <option value="0">本事件</option><option value="-1">玩家</option><option value="1">指定事件</option>
+            </Select>
+          </label>
+          {charId>0 && <label className="flex-1">目标事件编号
+            <Input type="number" min={1} step={1} value={charId} onChange={e=>commit({...route,list:steps},Math.max(1,Math.trunc(Number(e.target.value))))}/>
+          </label>}
+        </div>
         <div className="flex flex-col justify-end gap-1">
           <label className="flex items-center gap-1.5">
             <input
@@ -2192,7 +2234,7 @@ function MoveRouteEditor({
 
       <div className="rounded-lg border border-border">
         <div className="border-b border-border bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
-          路线步骤（将自动生成 505 续行）
+          路线步骤 · {steps.length}
         </div>
         <ul className="max-h-36 overflow-auto">
           {steps.length === 0 && (
@@ -2225,12 +2267,15 @@ function MoveRouteEditor({
 
       <div>
         <div className="mb-1 text-[11px] text-muted-foreground">添加步骤</div>
-        <div className="flex max-h-28 flex-wrap gap-1 overflow-auto">
-          {ROUTE_STEPS.filter((r) => r.code !== 0).map((r) => (
+        <div className="route-tabs">
+          {['移动','朝向','动作设置','外观与声音','脚本'].map((name,i)=><button type="button" key={name} aria-pressed={category===i} onClick={()=>setCategory(i)}>{name}</button>)}
+        </div>
+        <div className="route-actions">
+          {ROUTE_STEPS.filter(({code}) => code > [0,15,26,40,44][category] && code <= [15,26,40,44,45][category]).map((r) => (
             <button
               key={r.code}
               type="button"
-              className="rounded border border-border bg-card px-1.5 py-0.5 text-[10px] hover:border-primary/40 hover:bg-accent"
+              className="hover:bg-accent"
               onClick={() => addStep(r.code, r.params ? [...r.params] : [])}
             >
               {r.label}
@@ -2247,13 +2292,13 @@ function CommandEditorDialog({
   open,
   cmd,
   cmdIdx,
-  list,
+  list: original,
+  stageCommand,
   commons,
   maps,
   sys,
   dataLists,
-  bgmList,
-  seList,
+  audioList,
   onClose,
   onChangeList,
   onOpenPicker,
@@ -2266,9 +2311,9 @@ function CommandEditorDialog({
   maps: NamedID[];
   sys: SystemLists | null;
   dataLists: ProjectDataLists | null;
-  bgmList: AudioFile[];
-  seList: AudioFile[];
+  audioList: AudioFile[];
   onClose: () => void;
+  stageCommand: (cmd: EventCommandDTO) => void;
   onChangeList: (next: EventCommandDTO[], keepIdx?: number) => void;
   onOpenPicker: (
     type:
@@ -2279,11 +2324,28 @@ function CommandEditorDialog({
       | "common"
       | "weapon"
       | "armor"
-      | "audio-bgm"
-      | "audio-se"
+      | "audio"
   ) => void;
 }) {
+  const [pending, setPending] = useState<EventCommandDTO[] | null>(null);
+  const [jsonText, setJsonText] = useState<string | null>(null);
+  const jsonParams = useMemo(() => {
+    if (jsonText === null) return null;
+    try { return JSON.parse(jsonText); } catch { return null; }
+  }, [jsonText]);
+  const invalidJson = jsonText !== null && !Array.isArray(jsonParams);
+  useEffect(() => { setPending(null); setJsonText(null); }, [open, cmdIdx, original]);
   if (!open || !cmd) return null;
+  const list = pending ?? original;
+  const parsed = parameter(original[cmdIdx]);
+  if (parsed) return <HypParameter data={parsed} cancel={onClose} apply={raw => {
+    const next = [...list];
+    const parameters = [...(cmd.parameters ?? [])];
+    parameters[parsed.slot] = raw;
+    next[cmdIdx] = { ...cmd, parameters };
+    onChangeList(next, cmdIdx);
+    onClose();
+  }}/>;
 
   const contOf: Record<number, number> = { 101: 401, 108: 408, 355: 655, 105: 405 };
   const headFromCont = Object.entries(contOf).find(([, c]) => c === cmd.code);
@@ -2299,13 +2361,14 @@ function CommandEditorDialog({
     headIdx = cmdIdx;
   }
 
-  const isTextGroup = contCode != null && (cmd.code === headCode || cmd.code === contCode);
+  const isTextGroup = contCode != null && list[headIdx]?.code === headCode;
 
   if (isTextGroup && contCode) {
     const head = list[headIdx];
     const lines: string[] = [];
     let endIdx = headIdx + 1;
-    if (headCode === 101) {
+    const separateBody = headCode === 101 || headCode === 105;
+    if (separateBody) {
       let i = headIdx + 1;
       while (i < list.length && list[i].code === contCode) {
         lines.push(String(list[i].parameters?.[0] ?? ""));
@@ -2324,13 +2387,13 @@ function CommandEditorDialog({
     }
 
     const title =
-      headCode === 101 ? "显示文字" : headCode === 108 ? "注释" : headCode === 355 ? "脚本" : cmdLabel(headCode);
+      headCode === 101 ? "显示文字" : headCode === 108 ? "注释" : headCode === 355 ? "脚本" : "滚动文字";
 
     const applyLines = (textValue: string) => {
       const newLines = textValue.split(/\r?\n/);
       const next = [...list];
       next.splice(headIdx, endIdx - headIdx);
-      if (headCode === 101) {
+      if (separateBody) {
         const headCmd = { ...head, parameters: [...(head.parameters || [])] };
         const body =
           newLines.length === 0
@@ -2352,7 +2415,7 @@ function CommandEditorDialog({
         }));
         next.splice(headIdx, 0, headCmd, ...conts);
       }
-      onChangeList(next, headIdx);
+      setPending(next);
     };
 
     const setHeadParam = (idx: number, v: unknown) => {
@@ -2361,12 +2424,17 @@ function CommandEditorDialog({
       p[idx] = v;
       const next = [...list];
       next[headIdx] = { ...head, parameters: p };
-      onChangeList(next, headIdx);
+      setPending(next);
     };
 
     return (
-      <Dialog open={open} onClose={onClose} title={`编辑指令 · ${title}`} wide>
-        <div className="space-y-3">
+      <Dialog open={open} onClose={onClose} title={title} wide footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>取消</Button>
+          <Button onClick={() => { if (pending) onChangeList(pending, headIdx); onClose(); }}>应用到草稿</Button>
+        </div>
+      }>
+        <div className="message-fields">
           {headCode === 101 && (
             <div className="grid grid-cols-2 gap-2 text-xs">
               <label>
@@ -2382,20 +2450,16 @@ function CommandEditorDialog({
                 />
               </label>
               <label>
-                背景 (0窗1暗2透)
-                <Input
-                  type="number"
-                  value={Number(head.parameters?.[2] ?? 0)}
-                  onChange={(e) => setHeadParam(2, Number(e.target.value) || 0)}
-                />
+                背景
+                <select value={Number(head.parameters?.[2] ?? 0)} onChange={e => setHeadParam(2, Number(e.target.value))}>
+                  <option value={0}>窗口</option><option value={1}>暗色</option><option value={2}>透明</option>
+                </select>
               </label>
               <label>
-                位置 (0上1中2下)
-                <Input
-                  type="number"
-                  value={Number(head.parameters?.[3] ?? 2)}
-                  onChange={(e) => setHeadParam(3, Number(e.target.value) || 0)}
-                />
+                显示位置
+                <select aria-label="显示位置" value={Number(head.parameters?.[3] ?? 2)} onChange={e => setHeadParam(3, Number(e.target.value))}>
+                  <option value={0}>上方</option><option value={1}>居中</option><option value={2}>下方</option>
+                </select>
               </label>
               <label className="col-span-2">
                 说话人 (MZ)
@@ -2404,7 +2468,7 @@ function CommandEditorDialog({
             </div>
           )}
           <label className="block text-xs text-muted-foreground">
-            {headCode === 101 ? "对话内容（每行一条续行）" : "内容（每行一条续行）"}
+            {headCode === 101 ? "对白" : "内容"}
             <textarea
               className="mt-1 min-h-[180px] w-full rounded-lg border border-border p-3 font-mono text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
               value={lines.join("\n")}
@@ -2412,41 +2476,70 @@ function CommandEditorDialog({
               autoFocus
             />
           </label>
-          <div className="flex justify-end gap-2">
-            <Button onClick={onClose}>完成</Button>
-          </div>
         </div>
       </Dialog>
     );
   }
 
+  const [start,end,,kind,min,max] = cmd.parameters ?? [];
+  const invalidRange = (cmd.code === 121 || cmd.code === 122) &&
+    (!Number.isInteger(start) || !Number.isInteger(end) || Number(start) < 1 || Number(start) > Number(end));
+  const invalidTransfer = cmd.code === 201 && [end,cmd.parameters?.[2],kind].some((n,i) =>
+    !Number.isInteger(n) || Number(n) < (i===0 || start===1 ? 1 : 0));
+  const invalidRandom = cmd.code === 122 && kind === 2 && Number(min) > Number(max);
   return (
-    <Dialog open={open} onClose={onClose} title={`编辑指令 · ${cmdLabel(cmd.code)} (${cmd.code})`} wide>
-      <div className="space-y-3">
+    <Dialog open={open} onClose={onClose} title={cmdLabel(cmd.code)} wide footer={
+      <div className="flex items-center justify-end gap-2">
+        {(invalidTransfer || invalidRange || invalidRandom) && <span role="alert" className="mr-auto text-sm text-destructive">
+          {invalidTransfer ? '编号须为正整数，坐标须为非负整数。' : invalidRange ? '编号从 1 开始，结束编号不能小于起始编号。' : '最大值不能小于最小值。'}
+        </span>}
+        <Button variant="ghost" onClick={onClose}>取消</Button>
+        <Button disabled={invalidJson || invalidTransfer || invalidRange || invalidRandom} onClick={() => {
+          if (Array.isArray(jsonParams)) {
+            const next = [...original];
+            next[cmdIdx] = {...cmd,parameters:jsonParams};
+            onChangeList(next,cmdIdx);
+          } else if (cmd !== original[cmdIdx]) {
+            const next = [...original];
+            let end = cmdIdx + 1;
+            if (cmd.code === 102 && Array.isArray(cmd.parameters?.[0])) {
+              const labels = cmd.parameters[0];
+              for (let i=end; i<next.length; i++) {
+                const branch=next[i];
+                if (branch.indent !== cmd.indent) continue;
+                if (branch.code === 404) break;
+                if (branch.code !== 402 && branch.code !== 403) break;
+                const params=[...(branch.parameters ?? [])];
+                const label=labels[Number(params[0])];
+                if (branch.code === 402 && typeof label === 'string') {
+                  params[1]=label;
+                  next[i]={...branch,parameters:params};
+                }
+              }
+            }
+            if (cmd.code === 205) while (next[end]?.code === 505) end++;
+            next.splice(cmdIdx,end-cmdIdx,cmd,...(cmd.code === 205 ? expandMoveRoute505(cmd) : []));
+            onChangeList(next,cmdIdx);
+          }
+          onClose();
+        }}>应用到草稿</Button>
+      </div>
+    }>
+      <div className="complex-command">
         <CommandFields
+          hasCancelBranch={original[cmdIdx]?.parameters?.[1] === -2}
           cmd={cmd}
           commons={commons}
           maps={maps}
           sys={sys}
           dataLists={dataLists}
-          bgmList={bgmList}
-          seList={seList}
-          onChange={(c) => {
-            const next = [...list];
-            next[cmdIdx] = c;
-            if (c.code === 205) {
-              let end = cmdIdx + 1;
-              while (end < next.length && next[end].code === 505) end++;
-              const conts = expandMoveRoute505(c);
-              next.splice(cmdIdx, end - cmdIdx, c, ...conts);
-            }
-            onChangeList(next, cmdIdx);
-          }}
+          audioList={audioList}
+          jsonText={jsonText}
+          invalidJson={invalidJson}
+          setJsonText={setJsonText}
+          onChange={stageCommand}
           onOpenPicker={onOpenPicker}
         />
-        <div className="flex justify-end gap-2 pt-2">
-          <Button onClick={onClose}>完成</Button>
-        </div>
       </div>
     </Dialog>
   );

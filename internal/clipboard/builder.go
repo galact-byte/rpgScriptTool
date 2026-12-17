@@ -30,7 +30,7 @@ type InjectMode string
 const (
 	// ModeAuto：有有效 OLE bin 用完美注入，否则回退纯净注入。
 	ModeAuto InjectMode = "auto"
-	// ModePerfect：强制三格式 OLE 注入（需 bin）。
+	// ModePerfect：强制使用系统 OLE 数据对象。
 	ModePerfect InjectMode = "perfect"
 	// ModeFallback：仅自定义格式 + Unicode 文本（huitui 保底）。
 	ModeFallback InjectMode = "fallback"
@@ -56,22 +56,22 @@ type OLEStatus struct {
 
 // DumpResult 从剪贴板导出结果。
 type DumpResult struct {
-	OK               bool   `json:"ok"`
-	Message          string `json:"message"`
-	DataObjectBytes  int    `json:"dataObjectBytes"`
-	OlePrivateBytes  int    `json:"olePrivateBytes"`
-	DataObjectPath   string `json:"dataObjectPath"`
-	OlePrivatePath   string `json:"olePrivatePath"`
-	HasDataObject    bool   `json:"hasDataObject"`
-	HasOlePrivate    bool   `json:"hasOlePrivate"`
+	OK              bool   `json:"ok"`
+	Message         string `json:"message"`
+	DataObjectBytes int    `json:"dataObjectBytes"`
+	OlePrivateBytes int    `json:"olePrivateBytes"`
+	DataObjectPath  string `json:"dataObjectPath"`
+	OlePrivatePath  string `json:"olePrivatePath"`
+	HasDataObject   bool   `json:"hasDataObject"`
+	HasOlePrivate   bool   `json:"hasOlePrivate"`
 }
 
 var (
-	storeMu   sync.RWMutex
-	userDir   string
-	userDO    []byte
-	userOP    []byte
-	modePref  InjectMode = ModeAuto
+	storeMu  sync.RWMutex
+	userDir  string
+	userDO   []byte
+	userOP   []byte
+	modePref InjectMode = ModeAuto
 )
 
 func init() {
@@ -263,49 +263,32 @@ func CommandsToJSONBytes(cmds []EventCommand) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return append([]byte(s), 0), nil
+	return eventPayload(eventFormatName(FormatMZ), s), nil
+}
+
+func eventPayload(formatName, s string) []byte {
+	// MV 原生自定义格式按长度读取 JSON，不包含字符串终止符。
+	if formatName == eventFormatName(FormatMV) {
+		return []byte(s)
+	}
+	return append([]byte(s), 0)
 }
 
 // InjectEventCommands 注入事件命令（按模式自动/完美/回退）。
 func InjectEventCommands(cmds []EventCommand, format Format) error {
-	payload, err := CommandsToJSONBytes(cmds)
-	if err != nil {
-		return err
-	}
 	jsonStr, err := CommandsToJSON(cmds)
 	if err != nil {
 		return err
 	}
-
+	name := eventFormatName(format)
 	mode := GetInjectMode()
-	do, _, op, _ := resolveOLE()
-	canPerfect := len(do) > 0 && len(op) > 0
-
-	switch mode {
-	case ModeFallback:
-		return injectFallback(eventFormatName(format), jsonStr)
-	case ModePerfect:
-		if !canPerfect {
-			return fmt.Errorf("缺少 DataObject/OlePrivateData，请先从 RPG Maker 复制事件后捕获 OLE bin，或改用回退模式")
+	if mode != ModeFallback {
+		err = publishEvent(name, eventPayload(name, jsonStr), "")
+		if err == nil || mode == ModePerfect {
+			return err
 		}
-		return injectOLE(map[string][]byte{
-			"DataObject":            do,
-			eventFormatName(format): payload,
-			"Ole Private Data":      op,
-		})
-	default: // auto
-		if canPerfect {
-			if err := injectOLE(map[string][]byte{
-				"DataObject":            do,
-				eventFormatName(format): payload,
-				"Ole Private Data":      op,
-			}); err == nil {
-				return nil
-			}
-			// 完美注入失败则回退
-		}
-		return injectFallback(eventFormatName(format), jsonStr)
 	}
+	return injectFallback(name, jsonStr)
 }
 
 // DumpOLEFromClipboard 从当前剪贴板导出 DataObject / Ole Private Data（参考 daochu.py）。

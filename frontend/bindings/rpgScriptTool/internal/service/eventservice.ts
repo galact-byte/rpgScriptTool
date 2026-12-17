@@ -8,121 +8,155 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as model$0 from "../model/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
 /**
  * CreateMapEvent 创建空事件并写回 Map。
  */
 export function CreateMapEvent(req: model$0.CreateEventRequest): $CancellablePromise<model$0.CreateEventResult> {
-    return $Call.ByID(2098442264, req);
+    return $Call.ByID(2098442264, req).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 /**
  * GetEventDetail 完整事件 + 可读 XML。
  */
 export function GetEventDetail(mapID: number, eventID: number): $CancellablePromise<model$0.EventDetail> {
-    return $Call.ByID(3369229899, mapID, eventID);
+    return $Call.ByID(3369229899, mapID, eventID).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
  * GetMapLayout 返回地图宽高与事件格子占用。
  */
 export function GetMapLayout(mapID: number): $CancellablePromise<model$0.MapLayout> {
-    return $Call.ByID(3721075166, mapID);
+    return $Call.ByID(3721075166, mapID).then(($result: any) => {
+        return $$createType2($result);
+    });
 }
 
 /**
  * GetProjectDataLists 物品/武器/防具/角色等选择表。
  */
 export function GetProjectDataLists(): $CancellablePromise<model$0.ProjectDataLists> {
-    return $Call.ByID(2445732516);
+    return $Call.ByID(2445732516).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 /**
  * GetSystemLists 开关/变量名。
  */
 export function GetSystemLists(): $CancellablePromise<model$0.SystemLists> {
-    return $Call.ByID(2305970732);
+    return $Call.ByID(2305970732).then(($result: any) => {
+        return $$createType4($result);
+    });
 }
 
 /**
  * ListAllMaps 全部地图（场所移动用，含无变量引用）。
  */
-export function ListAllMaps(): $CancellablePromise<model$0.NamedID[] | null> {
-    return $Call.ByID(2755003102);
+export function ListAllMaps(): $CancellablePromise<model$0.NamedID[]> {
+    return $Call.ByID(2755003102).then(($result: any) => {
+        return $$createType6($result);
+    });
 }
 
 /**
  * ListAudioBGM 列出 audio/bgm 文件名。
  */
-export function ListAudioBGM(): $CancellablePromise<model$0.AudioFile[] | null> {
-    return $Call.ByID(3548580834);
+export function ListAudioBGM(): $CancellablePromise<model$0.AudioFile[]> {
+    return $Call.ByID(3548580834).then(($result: any) => {
+        return $$createType8($result);
+    });
 }
 
 /**
  * ListAudioBGS 列出 audio/bgs 文件名。
  */
-export function ListAudioBGS(): $CancellablePromise<model$0.AudioFile[] | null> {
-    return $Call.ByID(3313694168);
+export function ListAudioBGS(): $CancellablePromise<model$0.AudioFile[]> {
+    return $Call.ByID(3313694168).then(($result: any) => {
+        return $$createType8($result);
+    });
 }
 
 /**
  * ListAudioME 列出 audio/me 文件名。
  */
-export function ListAudioME(): $CancellablePromise<model$0.AudioFile[] | null> {
-    return $Call.ByID(690738574);
+export function ListAudioME(): $CancellablePromise<model$0.AudioFile[]> {
+    return $Call.ByID(690738574).then(($result: any) => {
+        return $$createType8($result);
+    });
 }
 
 /**
  * ListAudioSE 列出 audio/se 文件名。
  */
-export function ListAudioSE(): $CancellablePromise<model$0.AudioFile[] | null> {
-    return $Call.ByID(4116815276);
+export function ListAudioSE(): $CancellablePromise<model$0.AudioFile[]> {
+    return $Call.ByID(4116815276).then(($result: any) => {
+        return $$createType8($result);
+    });
 }
 
 /**
  * ListCommonEvents 公共事件。
  */
-export function ListCommonEvents(): $CancellablePromise<model$0.CommonEventSummary[] | null> {
-    return $Call.ByID(4127671434);
+export function ListCommonEvents(): $CancellablePromise<model$0.CommonEventSummary[]> {
+    return $Call.ByID(4127671434).then(($result: any) => {
+        return $$createType10($result);
+    });
 }
 
 /**
  * ListEventsWithVars 左下事件列表。
  */
-export function ListEventsWithVars(mapID: number): $CancellablePromise<model$0.EventSummary[] | null> {
-    return $Call.ByID(3712117953, mapID);
+export function ListEventsWithVars(mapID: number): $CancellablePromise<model$0.EventSummary[]> {
+    return $Call.ByID(3712117953, mapID).then(($result: any) => {
+        return $$createType12($result);
+    });
 }
 
 /**
  * ListMapEvents 返回指定地图的全部事件（id/名称/坐标，含无 hyp 引用）。
  */
-export function ListMapEvents(mapID: number): $CancellablePromise<model$0.MapEventTile[] | null> {
-    return $Call.ByID(581086729, mapID);
+export function ListMapEvents(mapID: number): $CancellablePromise<model$0.MapEventTile[]> {
+    return $Call.ByID(581086729, mapID).then(($result: any) => {
+        return $$createType14($result);
+    });
 }
 
 /**
  * ListMapsWithVars 左上地图列表。
  */
-export function ListMapsWithVars(): $CancellablePromise<model$0.MapSummary[] | null> {
-    return $Call.ByID(2384940791);
+export function ListMapsWithVars(): $CancellablePromise<model$0.MapSummary[]> {
+    return $Call.ByID(2384940791).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 /**
  * LoadGraph 加载画布（默认 tab main）。
  */
 export function LoadGraph(tabID: string): $CancellablePromise<model$0.GraphDocument> {
-    return $Call.ByID(91938354, tabID);
+    return $Call.ByID(91938354, tabID).then(($result: any) => {
+        return $$createType17($result);
+    });
 }
 
 /**
  * RenderCommandsPreview 预览可读 XML。
  */
-export function RenderCommandsPreview(list: model$0.EventCommandDTO[] | null): $CancellablePromise<string> {
+export function RenderCommandsPreview(list: model$0.EventCommandDTO[]): $CancellablePromise<string> {
     return $Call.ByID(1746192216, list);
 }
 
@@ -133,11 +167,19 @@ export function SaveGraph(doc: model$0.GraphDocument): $CancellablePromise<void>
     return $Call.ByID(1335304925, doc);
 }
 
+export function SearchDialogue(query: string): $CancellablePromise<$models.DialogueResult> {
+    return $Call.ByID(4285642088, query).then(($result: any) => {
+        return $$createType18($result);
+    });
+}
+
 /**
  * TriggerLabels 触发条件选项。
  */
-export function TriggerLabels(): $CancellablePromise<model$0.NamedID[] | null> {
-    return $Call.ByID(1259792881);
+export function TriggerLabels(): $CancellablePromise<model$0.NamedID[]> {
+    return $Call.ByID(1259792881).then(($result: any) => {
+        return $$createType6($result);
+    });
 }
 
 /**
@@ -146,3 +188,24 @@ export function TriggerLabels(): $CancellablePromise<model$0.NamedID[] | null> {
 export function UpdateMapEvent(req: model$0.UpdateEventRequest): $CancellablePromise<number> {
     return $Call.ByID(3006770681, req);
 }
+
+// Private type creation functions
+const $$createType0 = model$0.CreateEventResult.createFrom;
+const $$createType1 = model$0.EventDetail.createFrom;
+const $$createType2 = model$0.MapLayout.createFrom;
+const $$createType3 = model$0.ProjectDataLists.createFrom;
+const $$createType4 = model$0.SystemLists.createFrom;
+const $$createType5 = model$0.NamedID.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = model$0.AudioFile.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = model$0.CommonEventSummary.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = model$0.EventSummary.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = model$0.MapEventTile.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = model$0.MapSummary.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = model$0.GraphDocument.createFrom;
+const $$createType18 = $models.DialogueResult.createFrom;

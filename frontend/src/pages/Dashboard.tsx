@@ -16,9 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   History,
-  GitBranch,
-  Moon,
-  Sun,
 } from "lucide-react";
 import { Events } from "@wailsio/runtime";
 import { Button } from "@/components/ui/Button";
@@ -29,7 +26,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { VariableDialog } from "@/components/VariableDialog";
 import { kindBadgeClass, kindLabel, cn } from "@/lib/utils";
-import { useTheme } from "@/hooks/useTheme";
+
 import { AppShell } from "@/components/layout/AppShell";
 import { motion } from "framer-motion";
 import {
@@ -55,11 +52,11 @@ type OLEStatus = {
   injectMode: string;
 };
 
-type DashProps = { onOpenEvents?: () => void };
+type DashProps = { onProject: (path: string) => void };
 
-export default function Dashboard({ onOpenEvents }: DashProps) {
+export default function Dashboard({ onProject }: DashProps) {
   const toast = useToast();
-  const { toggle, isDark } = useTheme();
+
   const [dash, setDash] = useState<DashboardDTO | null>(null);
   const [vars, setVars] = useState<VariableSummary[]>([]);
   const [query, setQuery] = useState("");
@@ -164,6 +161,7 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
       const path = await AppService.SelectProjectDir();
       if (!path) return;
       const d = await AppService.OpenProject(path);
+      onProject(d.projectPath);
       setDash(d as DashboardDTO);
       toast.push("项目已打开，开始扫描…", "info");
       refresh();
@@ -175,6 +173,7 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
   const doScan = async () => {
     try {
       await ScanService.StartFullScan();
+      window.dispatchEvent(new Event('scan-started'));
       toast.push("全量扫描已启动", "info");
     } catch (e) {
       toast.push(String(e), "err");
@@ -185,9 +184,11 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
     try {
       if (dash?.watching) {
         await ScanService.StopWatch();
+        window.dispatchEvent(new Event('watch-changed'));
         toast.push("已停止文件监听", "info");
       } else {
         await ScanService.StartWatch();
+        window.dispatchEvent(new Event('watch-changed'));
         toast.push("已开启文件监听", "ok");
       }
       refresh();
@@ -340,12 +341,11 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
   const scanning = dash?.scanning || scan?.scanning;
 
   return (
-    <AppShell
+    <AppShell className="project-overview"
       header={
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div className="mr-auto min-w-0">
-            <h1 className="text-base font-bold tracking-tight text-foreground">RPG Script Tool</h1>
-            <p className="text-xs text-muted-foreground">$hypmod 变量 / TE 开关可视化管理</p>
+            <h1>工程概览</h1>
           </div>
           <Button variant="outline" size="sm" onClick={openProject}>
             <FolderOpen className="h-4 w-4" /> 打开项目
@@ -357,12 +357,7 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
             {dash?.watching ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             {dash?.watching ? "停止监听" : "开启监听"}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => onOpenEvents?.()}>
-            <GitBranch className="h-4 w-4" /> 事件管理
-          </Button>
-          <Button size="sm" variant="ghost" onClick={toggle} title="切换亮/暗主题" aria-label="切换主题">
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
+
           <Button
             variant="ghost"
             size="sm"
@@ -405,13 +400,13 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className="mx-auto flex max-w-7xl flex-col gap-5"
+            className="overview-sheet mx-auto flex flex-col"
           >
             {/* 概览行 */}
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="overview-stats grid">
               <Card>
                 <CardHeader>
-                  <CardTitle>项目概览</CardTitle>
+                  <CardTitle>工程信息</CardTitle>
                   {dash.watching && (
                     <Badge className="border-success-border bg-success-bg text-success-fg">监听中</Badge>
                   )}
@@ -454,7 +449,7 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
 
               <Card className="md:col-span-2">
                 <CardHeader>
-                  <CardTitle>高频变量 Top5</CardTitle>
+                  <CardTitle>常用变量</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   {(dash.topVariables || []).length === 0 ? (
@@ -471,7 +466,7 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-primary to-violet-500"
+                            className="h-full rounded-full bg-sky-600 dark:bg-sky-400"
                             style={{ width: `${(v.callCount / topMax) * 100}%` }}
                           />
                         </div>
@@ -484,7 +479,7 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
 
               <Card className="md:col-span-3">
                 <CardHeader>
-                  <CardTitle>调用类型占比</CardTitle>
+                  <CardTitle>引用分布</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {kindBreakdown.total === 0 ? (
@@ -530,7 +525,7 @@ export default function Dashboard({ onOpenEvents }: DashProps) {
             {/* 变量列表 */}
             <Card>
               <CardHeader className="flex-wrap gap-3">
-                <CardTitle>全局变量</CardTitle>
+                <CardTitle>变量管理</CardTitle>
                 <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
                   <div className="relative min-w-[200px] max-w-sm flex-1">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

@@ -1,9 +1,9 @@
 package service
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -16,7 +16,8 @@ import (
 
 // EventService 事件管理 API。
 type EventService struct {
-	app *appstate.App
+	dialogue dialogueCache
+	app      *appstate.App
 }
 
 // NewEventService 创建。
@@ -66,8 +67,13 @@ func (s *EventService) GetEventDetail(mapID, eventID int) (model.EventDetail, er
 		Y:         fe.Y,
 		Variables: s.app.Store.VariablesForEvent(mapID, eventID),
 	}
+	detail.Revision, err = eventRevision(path, fe)
+	if err != nil {
+		return model.EventDetail{}, err
+	}
 	for i, p := range fe.Pages {
 		pd := model.EventPageDetail{
+			SourcePage:  i + 1,
 			Index:       i,
 			Conditions:  p.Conditions,
 			Trigger:     p.Trigger,
@@ -304,8 +310,11 @@ func (s *EventService) CreateMapEvent(req model.CreateEventRequest) (model.Creat
 	ev := parse.EmptyEventRaw(newID, name, x, y)
 
 	var snapID int64
-	if req.Snapshot && s.app.DB != nil {
-		orig, _ := readFileBytes(path)
+	if req.Snapshot {
+		if s.app.DB == nil {
+			return model.CreateEventResult{}, fmt.Errorf("快照数据库不可用，未创建事件")
+		}
+		orig := fm.Original
 		snapID, err = s.app.DB.CreateSnapshot(
 			info.Root, "event-create",
 			fmt.Sprintf("创建事件 Map%03d #%d %s", req.MapID, newID, name),
@@ -362,6 +371,18 @@ func (s *EventService) UpdateMapEvent(req model.UpdateEventRequest) (int64, erro
 	if err != nil {
 		return 0, err
 	}
+	revision, err := eventRevision(path, fe)
+	if err != nil {
+		return 0, err
+	}
+	if revision != req.Revision {
+		return 0, fmt.Errorf("事件保存冲突：工程或事件已变化，请保留草稿并重新加载")
+	}
+	for _, p := range req.Pages {
+		if p.SourcePage < 0 || p.SourcePage > len(fe.Pages) {
+			return 0, fmt.Errorf("事件页来源无效：%d", p.SourcePage)
+		}
+	}
 	detail := model.EventDetail{
 		MapID: req.MapID, EventID: req.EventID,
 		Name: req.Name, Note: req.Note, X: req.X, Y: req.Y, Pages: req.Pages,
@@ -375,8 +396,11 @@ func (s *EventService) UpdateMapEvent(req model.UpdateEventRequest) (int64, erro
 	raw := parse.EventDetailToRaw(detail, fe.Raw)
 
 	var snapID int64
-	if req.Snapshot && s.app.DB != nil {
-		orig, _ := readFileBytes(path)
+	if req.Snapshot {
+		if s.app.DB == nil {
+			return 0, fmt.Errorf("快照数据库不可用，未保存事件")
+		}
+		orig := fm.Original
 		snapID, err = s.app.DB.CreateSnapshot(
 			info.Root, "event-update",
 			fmt.Sprintf("更新事件 Map%03d #%d", req.MapID, req.EventID),
@@ -440,6 +464,15 @@ func relDataPath(mapID int) string {
 	return filepath.ToSlash(filepath.Join("data", fmt.Sprintf("Map%03d.json", mapID)))
 }
 
-func readFileBytes(path string) ([]byte, error) {
-	return os.ReadFile(path)
+func eventRevision(path string, fe *parse.FullEvent) (string, error) {
+	pages, _ := fe.Raw["pages"].([]any)
+	if len(pages) != len(fe.Pages) {
+		return "", fmt.Errorf("事件页数据异常，无法安全确定来源")
+	}
+	// 路径隔离不同工程；仅散列当前事件，允许同图其他事件独立修改。
+	data, err := json.Marshal([]any{filepath.Clean(path), fe.Raw})
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(data)), nil
 }

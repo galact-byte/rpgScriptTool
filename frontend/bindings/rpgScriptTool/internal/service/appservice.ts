@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,21 +18,29 @@ import * as model$0 from "../model/models.js";
  * GetConfig 返回当前配置。
  */
 export function GetConfig(): $CancellablePromise<model$0.Config> {
-    return $Call.ByID(4230306481);
+    return $Call.ByID(4230306481).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 /**
  * GetDashboard 看板数据。
+ * 只有当项目真正加载成功时才报告路径；不能回退到 config 里存的旧路径，
+ * 否则换机器/路径失效时会把失效项目当成"已打开"，遮住选择项目引导页。
  */
 export function GetDashboard(): $CancellablePromise<model$0.DashboardDTO> {
-    return $Call.ByID(622488333);
+    return $Call.ByID(622488333).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
  * OpenProject 校验并打开项目，成功后自动全量扫描并开启监听。
  */
 export function OpenProject(path: string): $CancellablePromise<model$0.DashboardDTO> {
-    return $Call.ByID(4195367222, path);
+    return $Call.ByID(4195367222, path).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -52,6 +60,10 @@ export function SetClipboardFormat(format: string): $CancellablePromise<void> {
 /**
  * UpdateExcludePaths 更新 JS 排除路径。
  */
-export function UpdateExcludePaths(paths: string[] | null): $CancellablePromise<void> {
+export function UpdateExcludePaths(paths: string[]): $CancellablePromise<void> {
     return $Call.ByID(4028720686, paths);
 }
+
+// Private type creation functions
+const $$createType0 = model$0.Config.createFrom;
+const $$createType1 = model$0.DashboardDTO.createFrom;

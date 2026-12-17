@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,7 +18,9 @@ import * as model$0 from "../model/models.js";
  * GetScanStatus 扫描状态。
  */
 export function GetScanStatus(): $CancellablePromise<model$0.ScanStatus> {
-    return $Call.ByID(2255520824);
+    return $Call.ByID(2255520824).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 /**
@@ -48,3 +50,6 @@ export function StartWatch(): $CancellablePromise<void> {
 export function StopWatch(): $CancellablePromise<void> {
     return $Call.ByID(3645943488);
 }
+
+// Private type creation functions
+const $$createType0 = model$0.ScanStatus.createFrom;

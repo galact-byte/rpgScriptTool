@@ -63,17 +63,21 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
   if (!variable) return null;
   const name = variable.name;
   const history = variable.previousNames || [];
-  const preview =
-    op === "get"
-      ? `$hypmod.get("${name}")`
-      : `$hypmod.${op}("${name}", ${value || "0"})`;
+  const [command, setCommand] = useState('脚本');
+  const type = tab === 'script' ? '脚本' : command;
+  const comparison = type !== '脚本';
+  const argument = value.trim() || (comparison ? '1' : '0');
+  const read = `$hypmod.get("${name}")`;
+  const preview = type === 'TE 注释' ? `\\TE{\\hyp[${name}] ${cmpOp} ${argument}}`
+    : comparison ? `${read} ${cmpOp} ${argument}`
+    : op === 'get' ? read : `$hypmod.${op}("${name}", ${argument})`;
 
   const activeCount =
     traceTab === "map" ? groups.map.length : traceTab === "common" ? groups.common.length : groups.js.length;
 
   const copyScript = async () => {
     try {
-      const s = await ClipboardService.CopyScript(op, name, value || "0");
+      const s = await ClipboardService.CopyScript(op, name, argument);
       toast.push(`已复制：${s}`);
     } catch (e) {
       toast.push(String(e), "err");
@@ -82,7 +86,7 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
 
   const injectScript = async () => {
     try {
-      await ClipboardService.InjectScriptEvent(op === "get" ? "set" : op, name, value || "0");
+      await ClipboardService.InjectScriptEvent(op, name, argument);
       toast.push("注入成功，请在 RM 事件窗口中 Ctrl+V 粘贴");
     } catch (e) {
       toast.push(String(e), "err");
@@ -91,7 +95,7 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
 
   const injectCond = async () => {
     try {
-      await ClipboardService.InjectConditionEvent(name, cmpOp, value || "1");
+      await ClipboardService.InjectConditionEvent(name, cmpOp, argument);
       toast.push("注入成功，请在 RM 事件窗口中 Ctrl+V 粘贴");
     } catch (e) {
       toast.push(String(e), "err");
@@ -100,7 +104,7 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
 
   const injectTE = async () => {
     try {
-      await ClipboardService.InjectTEComment(name, cmpOp, value || "1");
+      await ClipboardService.InjectTEComment(name, cmpOp, argument);
       toast.push("注入成功，请在 RM 事件窗口中 Ctrl+V 粘贴");
     } catch (e) {
       toast.push(String(e), "err");
@@ -215,6 +219,10 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
                         <p className="text-xs leading-relaxed text-foreground">
                           {formatLocation(c as any)}
                         </p>
+                        <div className="flex gap-2" onDoubleClick={e => e.stopPropagation()}>
+                          <Button size="sm" variant="ghost" onClick={() => copyLoc(c)}>复制位置</Button>
+                          {c.raw && <Button size="sm" variant="ghost" onClick={() => ClipboardService.CopyText(c.raw).then(() => toast.push('已复制原文')).catch(e => toast.push(String(e), 'err'))}>复制原文</Button>}
+                        </div>
                         {c.raw && (
                           <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{c.raw}</p>
                         )}
@@ -233,7 +241,7 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
             <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">重命名</h4>
             <div className="flex gap-2">
               <Input value={renameTo} onChange={(e) => setRenameTo(e.target.value)} />
-              <Button size="sm" variant="secondary" disabled={renaming} onClick={doRename}>
+              <Button className="shrink-0" size="sm" variant="secondary" disabled={renaming} onClick={doRename}>
                 {renaming ? "…" : "应用"}
               </Button>
             </div>
@@ -260,21 +268,20 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
               </Button>
             </div>
 
+            {tab === 'event' && <div className="flex flex-wrap gap-2">
+              {['脚本','条件分支','TE 注释'].map(kind => <Button key={kind} aria-pressed={kind===type} variant={kind===type?'secondary':'outline'} onClick={()=>setCommand(kind)}>{kind}</Button>)}
+            </div>}
             <div className="grid grid-cols-2 gap-3">
-              <label className="space-y-1 text-xs text-muted-foreground">
+              {!comparison && <label className="space-y-1 text-xs text-muted-foreground">
                 操作
                 <Select value={op} onChange={(e) => setOp(e.target.value)}>
                   <option value="set">Set</option>
                   <option value="get">Get</option>
                   <option value="add">Add</option>
                 </Select>
-              </label>
-              <label className="space-y-1 text-xs text-muted-foreground">
-                数值 / 参数
-                <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="1" />
-              </label>
-              <label className="space-y-1 text-xs text-muted-foreground">
-                比较符（条件 / TE）
+              </label>}
+              {comparison && <label className="space-y-1 text-xs text-muted-foreground">
+                比较符
                 <Select value={cmpOp} onChange={(e) => setCmpOp(e.target.value)}>
                   {["==", "!=", ">=", "<=", ">", "<"].map((x) => (
                     <option key={x} value={x}>
@@ -282,11 +289,15 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
                     </option>
                   ))}
                 </Select>
-              </label>
+              </label>}
+              {(comparison || op !== 'get') && <label className="space-y-1 text-xs text-muted-foreground">
+                数值 / 参数
+                <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={comparison ? '1' : '0'} />
+              </label>}
             </div>
 
-            <div className="rounded-lg border border-border bg-card p-3 font-mono text-xs text-foreground">
-              {preview}
+            <div className="rounded-lg border border-border bg-card p-3 font-mono text-xs text-foreground break-all">
+              {preview}{tab === 'event' && !comparison ? ';' : ''}
             </div>
 
             {tab === "script" ? (
@@ -295,13 +306,9 @@ export function VariableDialog({ variable, open, onClose, onRenamed }: Props) {
               </Button>
             ) : (
               <div className="grid gap-2">
-                <Button onClick={injectScript}>注入脚本命令 (Code 355)</Button>
-                <Button variant="secondary" onClick={injectCond}>
-                  注入条件分支 (Code 111)
-                </Button>
-                <Button variant="outline" onClick={injectTE}>
-                  注入 TE 注释开关 (Code 108)
-                </Button>
+                {type === '脚本' && <Button onClick={injectScript}>注入脚本命令 (Code 355)</Button>}
+                {type === '条件分支' && <Button onClick={injectCond}>注入条件分支 (Code 111)</Button>}
+                {type === 'TE 注释' && <Button onClick={injectTE}>注入 TE 注释开关 (Code 108)</Button>}
               </div>
             )}
           </div>

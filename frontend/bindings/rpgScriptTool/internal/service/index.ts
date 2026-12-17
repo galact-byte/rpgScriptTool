@@ -13,3 +13,8 @@ export {
     IndexService,
     ScanService
 };
+
+export {
+    DialogueHit,
+    DialogueResult
+} from "./models.js";

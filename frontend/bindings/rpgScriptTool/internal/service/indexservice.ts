@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -24,43 +24,82 @@ export function DeleteSnapshot(snapshotID: number): $CancellablePromise<void> {
 /**
  * DeleteVariables 仅删除无任何引用的空变量。
  */
-export function DeleteVariables(names: string[] | null): $CancellablePromise<model$0.DeleteResult> {
-    return $Call.ByID(3887019666, names);
+export function DeleteVariables(names: string[]): $CancellablePromise<model$0.DeleteResult> {
+    return $Call.ByID(3887019666, names).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+/**
+ * FilterReferences 返回同时符合操作及来源的变量名。
+ */
+export function FilterReferences(kinds: string[], source: string): $CancellablePromise<string[]> {
+    return $Call.ByID(3279335902, kinds, source).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
  * GetVariableHistory 获取曾用名列表。
  */
-export function GetVariableHistory(name: string): $CancellablePromise<string[] | null> {
-    return $Call.ByID(1738112466, name);
+export function GetVariableHistory(name: string): $CancellablePromise<string[]> {
+    return $Call.ByID(1738112466, name).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
  * GetVariableTraces 懒加载某变量调用链。
  */
-export function GetVariableTraces(name: string): $CancellablePromise<model$0.VariableCall[] | null> {
-    return $Call.ByID(2972333076, name);
+export function GetVariableTraces(name: string): $CancellablePromise<model$0.VariableCall[]> {
+    return $Call.ByID(2972333076, name).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
+/**
+ * ListRelations 获取变量与引用来源的关系图。
+ */
+export function ListRelations(): $CancellablePromise<model$0.VariableCall[]> {
+    return $Call.ByID(18460951).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 /**
  * ListSnapshots 列出当前项目的改写快照。
  */
-export function ListSnapshots(): $CancellablePromise<model$0.SnapshotDTO[] | null> {
-    return $Call.ByID(621707307);
+export function ListSnapshots(): $CancellablePromise<model$0.SnapshotDTO[]> {
+    return $Call.ByID(621707307).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
 /**
  * ListVariables 搜索变量列表（全部，兼容）。
  */
-export function ListVariables(query: string): $CancellablePromise<model$0.VariableSummary[] | null> {
-    return $Call.ByID(3861876979, query);
+export function ListVariables(query: string): $CancellablePromise<model$0.VariableSummary[]> {
+    return $Call.ByID(3861876979, query).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 /**
  * ListVariablesPage 分页列表。page 从 1 起，pageSize 默认 60。
  */
 export function ListVariablesPage(query: string, page: number, pageSize: number): $CancellablePromise<model$0.PageResult> {
-    return $Call.ByID(1166360936, query, page, pageSize);
+    return $Call.ByID(1166360936, query, page, pageSize).then(($result: any) => {
+        return $$createType8($result);
+    });
+}
+
+/**
+ * RelationPage 按工程与来源或变量读取有界的关系图。
+ */
+export function RelationPage(root: string, group: string, variable: string, page: number): $CancellablePromise<model$0.RelationPage> {
+    return $Call.ByID(246604145, root, group, variable, page).then(($result: any) => {
+        return $$createType9($result);
+    });
 }
 
 /**
@@ -68,14 +107,18 @@ export function ListVariablesPage(query: string, page: number, pageSize: number)
  * 失败时尝试恢复已写文件。
  */
 export function RenameVariable(oldName: string, newName: string): $CancellablePromise<model$0.RenameResult> {
-    return $Call.ByID(126965420, oldName, newName);
+    return $Call.ByID(126965420, oldName, newName).then(($result: any) => {
+        return $$createType10($result);
+    });
 }
 
 /**
  * RollbackSnapshot 按快照恢复源文件内容（git 式回退）。
  */
 export function RollbackSnapshot(snapshotID: number): $CancellablePromise<model$0.RollbackResult> {
-    return $Call.ByID(1575554894, snapshotID);
+    return $Call.ByID(1575554894, snapshotID).then(($result: any) => {
+        return $$createType11($result);
+    });
 }
 
 /**
@@ -84,3 +127,17 @@ export function RollbackSnapshot(snapshotID: number): $CancellablePromise<model$
 export function UpsertManualVariable(name: string): $CancellablePromise<void> {
     return $Call.ByID(2916796327, name);
 }
+
+// Private type creation functions
+const $$createType0 = model$0.DeleteResult.createFrom;
+const $$createType1 = $Create.Array($Create.Any);
+const $$createType2 = model$0.VariableCall.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = model$0.SnapshotDTO.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = model$0.VariableSummary.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = model$0.PageResult.createFrom;
+const $$createType9 = model$0.RelationPage.createFrom;
+const $$createType10 = model$0.RenameResult.createFrom;
+const $$createType11 = model$0.RollbackResult.createFrom;

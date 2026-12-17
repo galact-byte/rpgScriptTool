@@ -6,4 +6,21 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-Object.freeze($Create.Events);
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as model$0 from "../../../../../rpgScriptTool/internal/model/models.js";
+
+function configure() {
+    Object.freeze(Object.assign($Create.Events, {
+        "index:updated": $$createType0,
+        "scan:done": $$createType1,
+        "scan:progress": $$createType2,
+    }));
+}
+
+// Private type creation functions
+const $$createType0 = $Create.Map($Create.Any, $Create.Any);
+const $$createType1 = model$0.ScanDoneEvent.createFrom;
+const $$createType2 = model$0.ScanProgressEvent.createFrom;
+
+configure();

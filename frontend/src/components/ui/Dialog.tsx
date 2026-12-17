@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import type { PropsWithChildren, ReactNode } from "react";
+import { useEffect, useRef, type PropsWithChildren, type ReactNode } from "react";
 import { Button } from "./Button";
 
 export function Dialog({
@@ -23,6 +23,20 @@ export function Dialog({
   footer?: ReactNode;
   bodyClassName?: string;
 }>) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.repeat || event.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
+      const panels = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (!panel.current || panels[panels.length - 1] !== panel.current) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [open, onClose]);
   return (
     <AnimatePresence>
       {open && (
@@ -36,6 +50,7 @@ export function Dialog({
             onClick={onClose}
           />
           <motion.div
+            ref={panel}
             role="dialog"
             aria-modal="true"
             aria-label={title}

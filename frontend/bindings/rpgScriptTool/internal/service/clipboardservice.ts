@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -19,7 +19,9 @@ import * as clipboard$0 from "../clipboard/models.js";
  * 使用前请在 RPG Maker 事件编辑器中复制任意事件命令（Ctrl+C）。
  */
 export function CaptureOLEFromClipboard(): $CancellablePromise<clipboard$0.DumpResult> {
-    return $Call.ByID(1185486250);
+    return $Call.ByID(1185486250).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 /**
@@ -47,7 +49,9 @@ export function CopyText(text: string): $CancellablePromise<void> {
  * GetOLEStatus 返回当前 OLE bin 与注入模式状态。
  */
 export function GetOLEStatus(): $CancellablePromise<clipboard$0.OLEStatus> {
-    return $Call.ByID(2359990088);
+    return $Call.ByID(2359990088).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -82,5 +86,11 @@ export function PreviewScript(op: string, name: string, value: string): $Cancell
  * SetInjectMode 设置注入模式：auto | perfect | fallback，并持久化。
  */
 export function SetInjectMode(mode: string): $CancellablePromise<clipboard$0.OLEStatus> {
-    return $Call.ByID(3844209070, mode);
+    return $Call.ByID(3844209070, mode).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = clipboard$0.DumpResult.createFrom;
+const $$createType1 = clipboard$0.OLEStatus.createFrom;

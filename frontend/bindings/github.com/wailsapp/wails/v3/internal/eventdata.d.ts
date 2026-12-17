@@ -12,7 +12,7 @@ import type * as model$0 from "../../../../../rpgScriptTool/internal/model/model
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
-            "index:updated": { [_ in string]?: any } | null;
+            "index:updated": { [_ in string]?: any };
             "scan:done": model$0.ScanDoneEvent;
             "scan:progress": model$0.ScanProgressEvent;
         }

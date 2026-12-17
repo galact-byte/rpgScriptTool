@@ -35,12 +35,13 @@ export function ToastProvider({ children }: PropsWithChildren) {
           {items.map((t) => (
             <motion.div
               key={t.id}
+              data-notice={t.type}
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.18 }}
               className={cn(
-                "pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-lg",
+                "rounded-xl border px-4 py-3 text-sm shadow-lg",
                 t.type === "ok" && "border-success-border bg-success-bg text-success-fg",
                 t.type === "err" && "border-danger-border bg-danger-bg text-danger-fg",
                 t.type === "info" && "border-info-border bg-info-bg text-info-fg"

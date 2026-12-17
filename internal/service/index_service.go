@@ -38,6 +38,21 @@ func (s *IndexService) ListVariablesPage(query string, page, pageSize int) model
 	return s.app.Store.ListVariablesPage(query, page, pageSize)
 }
 
+// FilterReferences 返回同时符合操作及来源的变量名。
+func (s *IndexService) FilterReferences(kinds []string, source string) []string {
+	return s.app.Store.FilterReferences(kinds, source)
+}
+
+// RelationPage 按工程与来源或变量读取有界的关系图。
+func (s *IndexService) RelationPage(root, group, variable string, page int) (model.RelationPage, error) {
+	return s.app.Store.RelationPage(root, group, variable, page)
+}
+
+// ListRelations 获取变量与引用来源的关系图。
+func (s *IndexService) ListRelations() []model.VariableCall {
+	return s.app.Store.Relations()
+}
+
 // GetVariableTraces 懒加载某变量调用链。
 func (s *IndexService) GetVariableTraces(name string) []model.VariableCall {
 	return s.app.Store.GetTraces(name)

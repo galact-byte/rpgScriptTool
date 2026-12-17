@@ -25,11 +25,9 @@ import {
   ArrowLeft,
   Plus,
   Save,
-  GitBranch,
+  PanelLeft,
   Map as MapIcon,
   FileText,
-  Moon,
-  Sun,
   Star,
   FolderPlus,
   Trash2,
@@ -57,7 +55,9 @@ import type {
   MapEventTile,
 } from "../../bindings/rpgScriptTool/internal/model/models";
 
-type Props = { onBack: () => void };
+import { useWorkspaceValue } from '../hooks/useWorkspaceValue';
+
+type Props = { onBack: () => void; projectRoot: string; initialMap?: number; onMapChange?: (id:number) => void };
 
 type EvNodeData = {
   mapId: number;
@@ -252,15 +252,16 @@ export default function EventManager(props: Props) {
   );
 }
 
-function EventManagerInner({ onBack }: Props) {
+function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Props) {
   const toast = useToast();
   const { screenToFlowPosition } = useReactFlow();
   const [maps, setMaps] = useState<NamedID[]>([]);
   const [events, setEvents] = useState<SideEvent[]>([]);
-  const [mapId, setMapId] = useState<number | null>(null);
+  const [mapId, setMapId] = useState<number | null>(initialMap || null);
+  const [directory, setDirectory] = useWorkspaceValue<boolean>(projectRoot,'directory',true);
   const mapIdRef = useRef<number | null>(null);
-  const [mapFilter, setMapFilter] = useState("");
-  const [eventFilter, setEventFilter] = useState("");
+  const [mapFilter, setMapFilter] = useWorkspaceValue<string>(projectRoot,'canvasMapQuery','');
+  const [eventFilter, setEventFilter] = useWorkspaceValue<string>(projectRoot,'canvasEventQuery','');
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [detail, setDetail] = useState<EventDetail | null>(null);
@@ -269,7 +270,7 @@ function EventManagerInner({ onBack }: Props) {
   const [createSnap, setCreateSnap] = useState(true);
   const [createPos, setCreatePos] = useState<{ x: number; y: number } | null>(null);
   const [tilePickOpen, setTilePickOpen] = useState(false);
-  const { toggle, isDark } = useTheme();
+  const { isDark } = useTheme();
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; flowX: number; flowY: number } | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -969,8 +970,9 @@ function EventManagerInner({ onBack }: Props) {
     // 在发出下一次请求前同步更新，避免旧地图响应倒灌到新选择。
     mapIdRef.current = id;
     setMapId(id);
+    onMapChange?.(id);
     setEvents([]);
-  }, []);
+  }, [onMapChange]);
 
   const onDragStart = (e: React.DragEvent, ev: SideEvent) => {
     e.dataTransfer.setData("application/rm-event", JSON.stringify(ev));
@@ -1047,20 +1049,14 @@ function EventManagerInner({ onBack }: Props) {
   });
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
+    <div className="event-canvas flex h-full min-h-0 flex-col bg-background text-foreground">
       <header className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b border-border bg-card/90 px-4 py-2.5 backdrop-blur-md sm:gap-3">
         <Button variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4" /> 返回变量看板
+          <ArrowLeft className="h-4 w-4" /> 返回事件
         </Button>
-        <div className="flex min-w-0 items-center gap-2">
-          <GitBranch className="h-4 w-4 shrink-0 text-primary" />
-          <div className="min-w-0">
-            <h1 className="text-sm font-bold text-foreground">事件管理器</h1>
-            <p className="truncate text-[11px] text-muted-foreground">
-              含 hypmod / TE / 条件引用的地图事件
-            </p>
-          </div>
-        </div>
+        <Button variant="ghost" size="sm" aria-expanded={directory} onClick={() => setDirectory(v => !v)}>
+          <PanelLeft size={16}/> 地图目录
+        </Button>
         <div className="ml-auto flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -1084,9 +1080,7 @@ function EventManagerInner({ onBack }: Props) {
           >
             <Search className="h-4 w-4" /> 搜索
           </Button>
-          <Button size="sm" variant="ghost" onClick={toggle} title="切换亮/暗主题" aria-label="切换主题">
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
+
           <Button
             size="sm"
             variant="secondary"
@@ -1098,19 +1092,19 @@ function EventManagerInner({ onBack }: Props) {
           >
             <Plus className="h-4 w-4" /> 创建空事件
           </Button>
-          <Button size="sm" variant="outline" onClick={() => persistGraph(nodes, edges, true)}>
+          <Button size="sm" onClick={() => persistGraph(nodes, edges, true)}>
             <Save className="h-4 w-4" /> 保存画布
           </Button>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-80 shrink-0 flex-col border-r border-border bg-card">
+        <aside hidden={!directory} className="canvas-directory flex shrink-0 flex-col border-r border-border bg-card">
           {/* 标记地图分组 */}
           <div className="border-b border-border px-3 py-2">
             <div className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-muted-foreground">
               <Star className="h-3.5 w-3.5 text-amber-500" />
-              标记地图分组
+              地图分组
             </div>
             <div className="mb-1.5 flex flex-wrap gap-1">
               <button
@@ -1308,14 +1302,14 @@ function EventManagerInner({ onBack }: Props) {
                   key={ev.eventId}
                   draggable
                   onDragStart={(e) => onDragStart(e, ev)}
-                  onDoubleClick={() => addEventToCanvas(ev)}
-                  onClick={() => openDetail(ev.mapId, ev.eventId)}
-                  className="cursor-pointer border-b border-border/60 px-3 py-2 transition hover:bg-muted active:cursor-grabbing"
-                  title="单击打开编辑 · 双击加入画布 · 可拖拽"
+                  className="flex items-center gap-1 border-b border-border/60 px-3 py-1 transition hover:bg-muted active:cursor-grabbing"
                 >
-                  <div className="truncate text-sm font-medium text-card-foreground">
+                  <button className="min-w-0 flex-1 truncate py-1 text-left text-sm font-medium text-card-foreground" title="编辑事件，或拖到画布" onClick={() => openDetail(ev.mapId, ev.eventId)}>
                     #{ev.eventId} {ev.eventName || "未命名"}
-                  </div>
+                  </button>
+                  <button className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-primary" title="加入画布" aria-label={`加入画布：${ev.eventName || ev.eventId}`} onClick={() => addEventToCanvas(ev)}>
+                    <Plus size={16}/>
+                  </button>
                 </div>
               ))
             )}
@@ -1350,6 +1344,7 @@ function EventManagerInner({ onBack }: Props) {
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             fitView
+            fitViewOptions={{ maxZoom: 1.1 }}
             // 交互约定：
             // - 左键拖节点；空白处左键平移画布
             // - Shift+点击 / Shift+框选 多选
@@ -1370,7 +1365,10 @@ function EventManagerInner({ onBack }: Props) {
           >
             <Background gap={16} size={1} color="var(--canvas-dot)" />
             <Controls />
-            <MiniMap pannable zoomable className="!bg-card !border-border" />
+            {nodes.length > 0 && <MiniMap pannable zoomable className="!bg-card !border-border" />}
+            {!nodes.length && <p className="pointer-events-none absolute inset-0 z-10 grid place-items-center text-sm text-muted-foreground">
+              {directory ? "从左侧拖入事件，或点击事件旁的加号" : "打开地图目录添加事件"}
+            </p>}
           </ReactFlow>
 
           {searchOpen && (
@@ -1507,6 +1505,7 @@ function EventManagerInner({ onBack }: Props) {
       </div>
 
       <EventEditorDialog
+        projectRoot={projectRoot}
         open={!!detail}
         detail={detail}
         onClose={() => setDetail(null)}

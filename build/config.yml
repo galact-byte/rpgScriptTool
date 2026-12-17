@@ -8,10 +8,10 @@ info:
   companyName: "rpgScriptTool" # The name of the company
   productName: "RPG Script Tool" # The name of the application
   productIdentifier: "com.rpgscripttool.app" # The unique product identifier
-  description: "RPG Maker hypmod variable manager" # The application description
+  description: "RPG Maker 变量与事件编辑器" # The application description
   copyright: "(c) 2026" # Copyright text
-  comments: "Some Product Comments" # Comments
-  version: "0.0.1" # The application version
+  comments: "星笺工作区" # Comments
+  version: "0.2.0" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension
   #                               # If not set and Assets.car exists, defaults to "appicon"

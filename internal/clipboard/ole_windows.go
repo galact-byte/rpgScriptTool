@@ -35,45 +35,11 @@ const (
 	cfUnicodeText = 13
 )
 
-func injectOLE(payloads map[string][]byte) error {
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-
-	if r, _, err := procOpenClipboard.Call(0); r == 0 {
-		return fmt.Errorf("OpenClipboard 失败: %v", err)
-	}
-	defer procCloseClipboard.Call()
-
-	if r, _, err := procEmptyClipboard.Call(); r == 0 {
-		return fmt.Errorf("EmptyClipboard 失败: %v", err)
-	}
-
-	// 顺序：DataObject → 事件格式 → Ole Private Data
-	order := []string{"DataObject", "application/rpgmz-EventCommand", "application/rpgmv-EventCommand", "Ole Private Data"}
-	written := map[string]bool{}
-	for _, name := range order {
-		data, ok := payloads[name]
-		if !ok || len(data) == 0 {
-			continue
-		}
-		if err := setFormat(name, data); err != nil {
-			return err
-		}
-		written[name] = true
-	}
-	for name, data := range payloads {
-		if written[name] || len(data) == 0 {
-			continue
-		}
-		if err := setFormat(name, data); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // injectFallback 参考 huitui.py：仅写自定义格式 + CF_UNICODETEXT，不依赖 OLE bin。
 func injectFallback(formatName, jsonPayload string) error {
+	if formatName == eventFormatName(FormatMZ) {
+		return publishEvent(formatName, eventPayload(formatName, jsonPayload), jsonPayload)
+	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
@@ -86,8 +52,7 @@ func injectFallback(formatName, jsonPayload string) error {
 		return fmt.Errorf("EmptyClipboard 失败: %v", err)
 	}
 
-	// 自定义格式：UTF-8 JSON + NUL
-	custom := append([]byte(jsonPayload), 0)
+	custom := eventPayload(formatName, jsonPayload)
 	if err := setFormat(formatName, custom); err != nil {
 		return err
 	}

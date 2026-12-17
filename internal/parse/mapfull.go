@@ -1,17 +1,21 @@
 package parse
 
 import (
+	"bytes"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"rpgScriptTool/internal/model"
 )
 
 // FullMap 完整地图（保留原始 map 以便写回）。
 type FullMap struct {
+	Original []byte
 	Raw      map[string]interface{}
 	Events   []interface{} // 含 null
 	FilePath string
@@ -54,6 +58,7 @@ func LoadFullMap(absPath string, mapID int) (*FullMap, error) {
 		events = e
 	}
 	return &FullMap{
+		Original: data,
 		Raw:      raw,
 		Events:   events,
 		FilePath: absPath,
@@ -195,14 +200,43 @@ func (m *FullMap) ReplaceEvent(eventID int, ev map[string]interface{}) error {
 	return fmt.Errorf("事件 #%d 不存在", eventID)
 }
 
-// Save 写回文件。
+var mapCommit sync.Mutex
+
+// Save 在替换前验证整张地图，避免丢掉加载后其他事件的改动。
 func (m *FullMap) Save() error {
 	m.Raw["events"] = m.Events
 	data, err := json.MarshalIndent(m.Raw, "", "  ")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(m.FilePath, data, 0o644)
+	f, err := os.CreateTemp(filepath.Dir(m.FilePath), ".event-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if _, err = f.Write(data); err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	mapCommit.Lock()
+	defer mapCommit.Unlock()
+	current, err := os.ReadFile(m.FilePath)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(current, m.Original) {
+		return fmt.Errorf("地图保存冲突：文件已被修改，请重新加载")
+	}
+	if err = os.Rename(f.Name(), m.FilePath); err != nil {
+		return err
+	}
+	m.Original = data
+	return nil
 }
 
 func parseFullEvent(em map[string]interface{}) *FullEvent {
@@ -325,14 +359,19 @@ func PageDetailToRaw(page model.EventPageDetail, base map[string]interface{}) ma
 		out[k] = v
 	}
 	c := page.Conditions
-	out["conditions"] = map[string]interface{}{
+	conditions := map[string]any{}
+	if original, ok := base["conditions"].(map[string]any); ok {
+		maps.Copy(conditions, original)
+	}
+	maps.Copy(conditions, map[string]interface{}{
 		"actorId": c.ActorID, "actorValid": c.ActorValid,
 		"itemId": c.ItemID, "itemValid": c.ItemValid,
 		"selfSwitchCh": c.SelfSwitchCh, "selfSwitchValid": c.SelfSwitchValid,
 		"switch1Id": c.Switch1ID, "switch1Valid": c.Switch1Valid,
 		"switch2Id": c.Switch2ID, "switch2Valid": c.Switch2Valid,
 		"variableId": c.VariableID, "variableValid": c.VariableValid, "variableValue": c.VariableValue,
-	}
+	})
+	out["conditions"] = conditions
 	out["trigger"] = page.Trigger
 	list := make([]interface{}, 0, len(page.List))
 	for _, cmd := range page.List {
@@ -378,10 +417,10 @@ func EventDetailToRaw(d model.EventDetail, base map[string]interface{}) map[stri
 		return out
 	}
 	pages := make([]interface{}, 0, len(d.Pages))
-	for i, p := range d.Pages {
+	for _, p := range d.Pages {
 		var bp map[string]interface{}
-		if i < len(basePages) {
-			bp, _ = basePages[i].(map[string]interface{})
+		if p.SourcePage > 0 && p.SourcePage <= len(basePages) {
+			bp, _ = basePages[p.SourcePage-1].(map[string]interface{})
 		}
 		pages = append(pages, PageDetailToRaw(p, bp))
 	}

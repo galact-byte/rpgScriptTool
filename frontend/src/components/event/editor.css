@@ -1,0 +1,49 @@
+.event-grid { grid-template-columns: minmax(0,1fr); }
+.event-grid.with-settings { grid-template-columns: 256px minmax(0,1fr); }
+.event-grid.with-preview { grid-template-columns: minmax(0,1fr) clamp(230px,23vw,360px); }
+.event-grid.with-settings.with-preview { grid-template-columns: 256px minmax(0,1fr) clamp(230px,23vw,360px); }
+.book-editor > :first-child { padding:8px 16px 0; }
+.book-editor .event-fields { align-items:center; }
+.event-fields input,.event-fields button,.event-tabs button,.command-tools button,.event-actions button,.event-settings :is(button,select,input[type=number]),.parameter-panel button { min-height:44px; min-width:44px; border-radius:5px; }
+.event-tabs button,.command-tools button,.event-actions button { box-shadow:none; font-size:13px; }
+.event-tabs .settings-toggle { display:flex; align-items:center; gap:8px; padding:0 12px; white-space:nowrap; margin-right:8px; border-radius:0; border-bottom:3px solid transparent; }
+.event-tabs .settings-toggle[aria-expanded=true] { background:var(--card); border-color:#e6ab30; font-weight:600; }
+.event-settings { background:var(--card); scrollbar-width:thin; }
+.event-settings h4 { font-size:14px; color:var(--foreground); margin-bottom:8px; }
+.event-settings label,.event-actions label { min-height:44px; font-size:13px; cursor:pointer; }
+.event-settings label:not(.block),.switch-condition,.variable-condition { display:flex; align-items:center; gap:6px; }
+.event-settings input[type=checkbox],.event-actions input[type=checkbox] { width:16px; height:16px; accent-color:var(--primary); }
+.event-settings label:not(.block) select { flex:1; margin-left:8px; }
+.event-settings .switch-condition label,.variable-condition label { flex:none; width:66px; }
+.variable-condition input[type=number] { width:64px; padding:4px; }
+.event-settings :is(.switch-condition,.variable-condition) button { font-size:13px; min-width:0; }
+.event-settings .space-y-2\.5 > * { margin-bottom:4px; }
+.event-variables { border-top:1px solid var(--border); padding-top:12px; margin-top:16px; font-size:13px; line-height:1.9; overflow-wrap:anywhere; }
+.command-tools { padding:4px 12px; }
+.command-tools button[title] { padding:0; border:none; background:none; }
+.command-tools button:hover:not(:disabled),.settings-toggle:hover { background:var(--muted); }
+.command-tools button[title='删除']:hover:not(:disabled) { color:var(--destructive); }
+.command-tools svg { width:17px; height:17px; }
+.command-tools > span { font-size:12px; }
+.book-editor [data-command-line] button > span:first-child { color:var(--muted-foreground); width:32px; text-align:center; font-size:13px; }
+.book-editor [data-command-line] button > span:nth-child(2) { display:none; }
+.book-editor [data-command-line] button > span:nth-child(3):not(:last-child) { min-width:96px; color:var(--primary); }
+.dark .book-editor [data-command-line] button > span:nth-child(3):not(:last-child) { color:#97d6ff; }
+.event-tabs button[title='删除当前页']:hover:not(:disabled) { color:var(--destructive); }
+body:has(.book-editor) .pointer-events-none.fixed.bottom-4 { bottom:5rem; }
+.book-editor [data-command-line] button > span:last-child:not(:nth-child(3)) { color:var(--foreground); white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; }
+.event-actions button { padding-inline:10px; }
+[role=dialog]:has(>div>.event-actions)>div:last-child { padding:6px 16px; }
+.parameter-panel { display:grid; gap:20px; padding:20px 24px; }
+.parameter-original,.parameter-fields { display:flex; align-items:center; gap:12px; }
+.parameter-original { padding-bottom:16px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.parameter-original strong { margin-right:auto; background:var(--accent); padding:6px 12px; border-left:3px solid #e6ab30; }
+.parameter-panel span { color:var(--muted-foreground); font-size:14px; white-space:nowrap; }
+.parameter-fields input { font-variant-numeric:tabular-nums; font-weight:600; }
+.parameter-panel [role=alert] { color:var(--destructive); }
+@media(max-width:1050px) {
+  .event-actions { gap:4px; }
+  .event-actions button { padding-inline:8px; }
+  .event-settings { padding:8px; }
+  .book-editor .event-fields { gap:8px; }
+}

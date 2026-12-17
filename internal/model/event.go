@@ -21,19 +21,19 @@ type EventSummary struct {
 
 // PageConditions 事件页出现条件。
 type PageConditions struct {
-	Switch1ID        int    `json:"switch1Id"`
-	Switch1Valid     bool   `json:"switch1Valid"`
-	Switch2ID        int    `json:"switch2Id"`
-	Switch2Valid     bool   `json:"switch2Valid"`
-	VariableID       int    `json:"variableId"`
-	VariableValid    bool   `json:"variableValid"`
-	VariableValue    int    `json:"variableValue"`
-	SelfSwitchCh     string `json:"selfSwitchCh"`
-	SelfSwitchValid  bool   `json:"selfSwitchValid"`
-	ActorID          int    `json:"actorId"`
-	ActorValid       bool   `json:"actorValid"`
-	ItemID           int    `json:"itemId"`
-	ItemValid        bool   `json:"itemValid"`
+	Switch1ID       int    `json:"switch1Id"`
+	Switch1Valid    bool   `json:"switch1Valid"`
+	Switch2ID       int    `json:"switch2Id"`
+	Switch2Valid    bool   `json:"switch2Valid"`
+	VariableID      int    `json:"variableId"`
+	VariableValid   bool   `json:"variableValid"`
+	VariableValue   int    `json:"variableValue"`
+	SelfSwitchCh    string `json:"selfSwitchCh"`
+	SelfSwitchValid bool   `json:"selfSwitchValid"`
+	ActorID         int    `json:"actorId"`
+	ActorValid      bool   `json:"actorValid"`
+	ItemID          int    `json:"itemId"`
+	ItemValid       bool   `json:"itemValid"`
 }
 
 // EventCommandDTO 事件指令。
@@ -45,16 +45,19 @@ type EventCommandDTO struct {
 
 // EventPageDetail 事件页详情。
 type EventPageDetail struct {
-	Index      int              `json:"index"`
-	Conditions PageConditions   `json:"conditions"`
-	Trigger    int              `json:"trigger"`
-	List       []EventCommandDTO `json:"list"`
-	Readable   string           `json:"readable"`
-	ReadableXML string          `json:"readableXml"`
+	// SourcePage 是读取时的原始页号（从 1 开始），0 表示新页；复制时沿用原页号。
+	SourcePage  int               `json:"sourcePage"`
+	Index       int               `json:"index"`
+	Conditions  PageConditions    `json:"conditions"`
+	Trigger     int               `json:"trigger"`
+	List        []EventCommandDTO `json:"list"`
+	Readable    string            `json:"readable"`
+	ReadableXML string            `json:"readableXml"`
 }
 
 // EventDetail 完整事件。
 type EventDetail struct {
+	Revision  string            `json:"revision"`
 	MapID     int               `json:"mapId"`
 	MapName   string            `json:"mapName"`
 	EventID   int               `json:"eventId"`
@@ -152,23 +155,23 @@ type MapEventTile struct {
 
 // MapLayout 地图网格布局（用于事件坐标画布）。
 type MapLayout struct {
-	MapID    int           `json:"mapId"`
-	MapName  string        `json:"mapName"`
-	Width    int           `json:"width"`
-	Height   int           `json:"height"`
-	Events   []MapEventTile `json:"events"`
+	MapID   int            `json:"mapId"`
+	MapName string         `json:"mapName"`
+	Width   int            `json:"width"`
+	Height  int            `json:"height"`
+	Events  []MapEventTile `json:"events"`
 	// FreeX/FreeY 建议的第一个空闲格（从 0,0 扫描）
-	FreeX int  `json:"freeX"`
-	FreeY int  `json:"freeY"`
+	FreeX   int  `json:"freeX"`
+	FreeY   int  `json:"freeY"`
 	HasFree bool `json:"hasFree"`
 }
 
 // CreateEventRequest 创建空事件请求。
 type CreateEventRequest struct {
-	MapID    int    `json:"mapId"`
-	Name     string `json:"name"`
-	X        int    `json:"x"`
-	Y        int    `json:"y"`
+	MapID int    `json:"mapId"`
+	Name  string `json:"name"`
+	X     int    `json:"x"`
+	Y     int    `json:"y"`
 	// AutoPlace 为 true 时忽略 X/Y，自动找第一个空闲格
 	AutoPlace bool `json:"autoPlace"`
 	Snapshot  bool `json:"snapshot"`
@@ -187,6 +190,7 @@ type CreateEventResult struct {
 
 // UpdateEventRequest 更新事件请求。
 type UpdateEventRequest struct {
+	Revision string            `json:"revision"`
 	MapID    int               `json:"mapId"`
 	EventID  int               `json:"eventId"`
 	Name     string            `json:"name"`
