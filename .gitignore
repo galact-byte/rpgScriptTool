@@ -60,3 +60,6 @@ build/android/gen/
 /huitui.py
 /assets/clipboard/
 /build/android/.gradle/
+
+# Wails 在仓库根目录生成的 Windows 构建资源
+/wails_windows_*.syso

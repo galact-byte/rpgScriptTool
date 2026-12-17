@@ -3,7 +3,7 @@
   "name": "editor-workspace-redesign",
   "title": "重设计 RPG Script Tool 工作区并补齐常用操作",
   "description": "对照现有界面、参考图和实际工作流，重设桌面工具视觉与交互，补充高频功能并验证。",
-  "status": "planning",
+  "status": "completed",
   "dev_type": null,
   "scope": null,
   "package": null,
@@ -11,18 +11,18 @@
   "creator": "HYP-RPGMarker",
   "assignee": "HYP-RPGMarker",
   "createdAt": "2026-12-14",
-  "completedAt": null,
-  "branch": null,
+  "completedAt": "2026-12-17",
+  "branch": "main",
   "base_branch": "main",
   "worktree_path": null,
-  "commit": null,
+  "commit": "8a4573dc523e3e9bfe61df2644b11788124fdad7",
   "pr_url": null,
   "subtasks": [],
   "children": [],
   "parent": null,
   "relatedFiles": [
-    ".trellis/tasks/12-14-editor-workspace-redesign/workspace-prototype.html"
+    ".trellis/tasks/archive/2026-12/12-14-editor-workspace-redesign/workspace-prototype.html"
   ],
-  "notes": "已完成单形态 v10 离线原型（C-1280 干净基线）并在 1280x800 / 1600x900 / 960x640 与 file:// 下通过自检；尚未修改产品源码，待确认原型方向后再 task.py start 进入实施。已知小瑕疵：960x640 关系图右栏副标题末尾存在单字折行。",
+  "notes": "星笺工作区已随 v0.2.0 发布。保留 Wails v3，完成事件写入保护、跨地图搜索、分层关系图谱和 MV/MZ 剪贴板兼容性改进。",
   "meta": {}
 }
