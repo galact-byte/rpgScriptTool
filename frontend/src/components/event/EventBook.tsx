@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Code, GitBranch, MessageSquare, FileText, MapPinned, Pencil, Search, X } from 'lucide-react';
 import type { EventDetail, MapEventTile, NamedID } from '../../../bindings/rpgScriptTool/internal/model/models';
 import { EventService } from '../../../bindings/rpgScriptTool/internal/service';
-import { cmdPreview } from './EventEditorDialog';
+import { cmdPreview } from './commandPreview';
 import { cmdLabel } from './commandCatalog';
 import { parameter } from './HypParameter';
 import { useWorkspaceValue } from '../../hooks/useWorkspaceValue';
