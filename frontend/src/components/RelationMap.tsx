@@ -233,7 +233,17 @@ export function RelationMap({
     <section className="star-graph">
       <div className="star-tools">
         {controls}
-        {!!graph.nodes.length && <button onClick={() => reset.current()}>复位</button>}
+        <div className="star-tools-right">
+          <div className="star-legend">
+            <span><i className="dot-var" />变量</span>
+            <span><i className="dot-src" />来源</span>
+          </div>
+          {!!graph.nodes.length && (
+            <button type="button" className="star-reset-btn" onClick={() => reset.current()}>
+              复位视图
+            </button>
+          )}
+        </div>
       </div>
       {label && <output className="relation-label">{label}</output>}
       {!graph.nodes.length && <p>没有找到引用，请检查工程扫描结果。</p>}

@@ -12,10 +12,7 @@ function readTheme(): ThemeMode {
   } catch {
     /* ignore */
   }
-  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches) {
-    return "dark";
-  }
-  return "light";
+  return "dark";
 }
 
 export function applyTheme(mode: ThemeMode) {
@@ -43,7 +40,12 @@ type UIState = {
 };
 
 export const useUIStore = create<UIState>((set, get) => ({
-  theme: typeof document !== "undefined" ? (document.documentElement.classList.contains("dark") ? "dark" : readTheme()) : "light",
+  theme:
+    typeof document !== "undefined"
+      ? document.documentElement.classList.contains("dark")
+        ? "dark"
+        : readTheme()
+      : "dark",
   view: "dashboard",
   setTheme: (mode) => {
     applyTheme(mode);

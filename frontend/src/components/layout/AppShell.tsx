@@ -11,7 +11,7 @@ export function AppShell({ header, children, className, mainClassName }: AppShel
   return (
     <div className={cn("flex h-full min-h-0 flex-col bg-background text-foreground", className)}>
       {header && (
-        <header className="sticky top-0 z-30 shrink-0 border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md sm:px-5">
+        <header className="sticky top-0 z-30 shrink-0 border-b border-border bg-card/75 px-5 py-3.5 backdrop-blur-md">
           {header}
         </header>
       )}

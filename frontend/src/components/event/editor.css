@@ -7,7 +7,7 @@
 .event-fields input,.event-fields button,.event-tabs button,.command-tools button,.event-actions button,.event-settings :is(button,select,input[type=number]),.parameter-panel button { min-height:44px; min-width:44px; border-radius:5px; }
 .event-tabs button,.command-tools button,.event-actions button { box-shadow:none; font-size:13px; }
 .event-tabs .settings-toggle { display:flex; align-items:center; gap:8px; padding:0 12px; white-space:nowrap; margin-right:8px; border-radius:0; border-bottom:3px solid transparent; }
-.event-tabs .settings-toggle[aria-expanded=true] { background:var(--card); border-color:#e6ab30; font-weight:600; }
+.event-tabs .settings-toggle[aria-expanded=true] { background:var(--card); border-color:var(--primary); font-weight:600; }
 .event-settings { background:var(--card); scrollbar-width:thin; }
 .event-settings h4 { font-size:14px; color:var(--foreground); margin-bottom:8px; }
 .event-settings label,.event-actions label { min-height:44px; font-size:13px; cursor:pointer; }
@@ -28,7 +28,7 @@
 .book-editor [data-command-line] button > span:first-child { color:var(--muted-foreground); width:32px; text-align:center; font-size:13px; }
 .book-editor [data-command-line] button > span:nth-child(2) { display:none; }
 .book-editor [data-command-line] button > span:nth-child(3):not(:last-child) { min-width:96px; color:var(--primary); }
-.dark .book-editor [data-command-line] button > span:nth-child(3):not(:last-child) { color:#97d6ff; }
+.dark .book-editor [data-command-line] button > span:nth-child(3):not(:last-child) { color:#fbbf24; }
 .event-tabs button[title='删除当前页']:hover:not(:disabled) { color:var(--destructive); }
 body:has(.book-editor) .pointer-events-none.fixed.bottom-4 { bottom:5rem; }
 .book-editor [data-command-line] button > span:last-child:not(:nth-child(3)) { color:var(--foreground); white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; }
@@ -37,7 +37,7 @@ body:has(.book-editor) .pointer-events-none.fixed.bottom-4 { bottom:5rem; }
 .parameter-panel { display:grid; gap:20px; padding:20px 24px; }
 .parameter-original,.parameter-fields { display:flex; align-items:center; gap:12px; }
 .parameter-original { padding-bottom:16px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
-.parameter-original strong { margin-right:auto; background:var(--accent); padding:6px 12px; border-left:3px solid #e6ab30; }
+.parameter-original strong { margin-right:auto; background:var(--primary-soft); padding:6px 12px; border-left:3px solid var(--primary); border-radius:0 8px 8px 0; }
 .parameter-panel span { color:var(--muted-foreground); font-size:14px; white-space:nowrap; }
 .parameter-fields input { font-variant-numeric:tabular-nums; font-weight:600; }
 .parameter-panel [role=alert] { color:var(--destructive); }

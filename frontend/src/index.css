@@ -1,82 +1,119 @@
 @import "tailwindcss";
-@import "@xyflow/react/dist/style.css";
-
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ── Semantic tokens (light default) ── */
+/* ==========================================================================
+   星笺工坊 · RPG Script Studio Design System
+   Obsidian Scriptorium (Dark Default) & Warm Parchment (Light Mode)
+   ========================================================================== */
+
 :root {
-  --background: #f1f5f9;
-  --foreground: #0f172a;
+  /* Warm Parchment (Light Mode) */
+  --bg: #f6f4ef;
+  --bg-subtle: #eeebe3;
   --card: #ffffff;
-  --card-foreground: #1e293b;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --primary: #4f46e5;
+  --card-elevated: #fdfcfa;
+  --card-foreground: #14171f;
+  --foreground: #14171f;
+  --muted: #efece5;
+  --muted-foreground: #666c7a;
+  --border: #e3dfd5;
+  --border-strong: #cfc9bc;
+  --input: #dcd7cb;
+  --ring: rgba(217, 119, 6, 0.28);
+
+  --primary: #d97706;
+  --primary-hover: #b45309;
   --primary-foreground: #ffffff;
-  --primary-hover: #4338ca;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #1e293b;
-  --secondary-hover: #e2e8f0;
-  --accent: #eef2ff;
-  --accent-foreground: #3730a3;
-  --destructive: #e11d48;
+  --primary-soft: rgba(217, 119, 6, 0.11);
+
+  --secondary: #ebe7de;
+  --secondary-hover: #e1dcd0;
+  --secondary-foreground: #1f2430;
+
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --ring: #c7d2fe;
-  --overlay: rgb(15 23 42 / 0.4);
-  --success: #059669;
+
+  --overlay: rgba(15, 18, 26, 0.48);
+
   --success-bg: #ecfdf5;
   --success-border: #a7f3d0;
-  --success-fg: #065f46;
-  --danger-bg: #fff1f2;
-  --danger-border: #fecdd3;
-  --danger-fg: #9f1239;
-  --info-bg: #ffffff;
-  --info-border: #e2e8f0;
-  --info-fg: #334155;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.06);
-  --canvas-dot: #cbd5e1;
+  --success-fg: #047857;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --danger-fg: #b91c1c;
+  --info-bg: #eff6ff;
+  --info-border: #bfdbfe;
+  --info-fg: #1d4ed8;
+  --warn-bg: #fffbeb;
+  --warn-border: #fde68a;
+  --warn-fg: #b45309;
+
+  --rail-bg: #fbfaf7;
+  --rail-border: #e5e0d5;
+  --code-bg: #f3f0e8;
+  --code-fg: #1f2937;
+  --dot-color: rgba(20, 23, 31, 0.085);
+
+  --shadow-card: 0 1px 2px rgba(20, 23, 31, 0.04), 0 6px 20px -10px rgba(20, 23, 31, 0.08);
+  --shadow-float: 0 14px 36px -12px rgba(20, 23, 31, 0.18), 0 0 0 1px rgba(20, 23, 31, 0.05);
+  --shadow-glow: 0 0 0 1px rgba(217, 119, 6, 0.25), 0 8px 24px -10px rgba(217, 119, 6, 0.28);
 }
 
-html.dark {
-  --background: #0b1220;
-  --foreground: #e2e8f0;
-  --card: #111827;
-  --card-foreground: #f1f5f9;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --border: #334155;
-  --input: #334155;
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --primary-hover: #818cf8;
-  --secondary: #1e293b;
-  --secondary-foreground: #f1f5f9;
-  --secondary-hover: #334155;
-  --accent: #1e1b4b;
-  --accent-foreground: #c7d2fe;
-  --destructive: #f43f5e;
+.dark {
+  /* Obsidian Scriptorium (Dark Default) */
+  --bg: #0a0c11;
+  --bg-subtle: #0f121a;
+  --card: #131722;
+  --card-elevated: #181d2b;
+  --card-foreground: #f1f3f9;
+  --foreground: #f1f3f9;
+  --muted: #1a2030;
+  --muted-foreground: #8b95ad;
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --input: rgba(255, 255, 255, 0.11);
+  --ring: rgba(245, 165, 36, 0.32);
+
+  --primary: #f5a524;
+  --primary-hover: #fbbf24;
+  --primary-foreground: #0c0e14;
+  --primary-soft: rgba(245, 165, 36, 0.14);
+
+  --secondary: #1b2131;
+  --secondary-hover: #232b40;
+  --secondary-foreground: #e5e9f4;
+
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --ring: #312e81;
-  --overlay: rgb(0 0 0 / 0.65);
-  --success: #34d399;
-  --success-bg: #064e3b;
-  --success-border: #065f46;
-  --success-fg: #a7f3d0;
-  --danger-bg: #4c0519;
-  --danger-border: #9f1239;
-  --danger-fg: #fecdd3;
-  --info-bg: #1e293b;
-  --info-border: #334155;
-  --info-fg: #e2e8f0;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.25);
-  --canvas-dot: #334155;
+
+  --overlay: rgba(4, 6, 11, 0.72);
+
+  --success-bg: rgba(16, 185, 129, 0.13);
+  --success-border: rgba(52, 211, 153, 0.32);
+  --success-fg: #6ee7b7;
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --danger-border: rgba(248, 113, 113, 0.34);
+  --danger-fg: #fca5a5;
+  --info-bg: rgba(56, 189, 248, 0.13);
+  --info-border: rgba(56, 189, 248, 0.32);
+  --info-fg: #7dd3fc;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-border: rgba(251, 191, 36, 0.35);
+  --warn-fg: #fcd34d;
+
+  --rail-bg: #0d1018;
+  --rail-border: rgba(255, 255, 255, 0.07);
+  --code-bg: #0b0e16;
+  --code-fg: #e2e8f0;
+  --dot-color: rgba(255, 255, 255, 0.065);
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px -14px rgba(0, 0, 0, 0.65);
+  --shadow-float: 0 22px 54px -16px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-glow: 0 0 0 1px rgba(245, 165, 36, 0.35), 0 10px 28px -10px rgba(245, 165, 36, 0.3);
 }
 
 @theme inline {
-  --font-sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
-  --color-background: var(--background);
+  --color-background: var(--bg);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -84,19 +121,16 @@ html.dark {
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary-hover: var(--secondary-hover);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-ring: var(--ring);
   --color-overlay: var(--overlay);
-  --color-success: var(--success);
   --color-success-bg: var(--success-bg);
   --color-success-border: var(--success-border);
   --color-success-fg: var(--success-fg);
@@ -106,86 +140,78 @@ html.dark {
   --color-info-bg: var(--info-bg);
   --color-info-border: var(--info-border);
   --color-info-fg: var(--info-fg);
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-badge-script: #7c3aed;
-  --color-badge-cond: #059669;
-  --color-badge-te: #2563eb;
-  --color-badge-js: #ea580c;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-}
-
-body {
-  margin: 0;
-  font-family: var(--font-sans);
-  background: var(--background);
-  color: var(--foreground);
-  -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-/* Scrollbars */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
-  border-radius: 6px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
-}
-
-/* React Flow theming */
-.react-flow {
-  --xy-background-color: var(--background);
-  --xy-background-pattern-color: var(--canvas-dot);
-  background: var(--background) !important;
-}
-.react-flow__controls {
-  box-shadow: var(--shadow-card) !important;
-  border: 1px solid var(--border) !important;
-  border-radius: 0.75rem !important;
-  overflow: hidden;
-}
-.react-flow__controls-button {
-  background: var(--card) !important;
-  border-bottom: 1px solid var(--border) !important;
-  fill: var(--foreground) !important;
-}
-.react-flow__controls-button:hover {
-  background: var(--muted) !important;
-}
-.react-flow__minimap {
-  background: var(--card) !important;
-  border: 1px solid var(--border) !important;
-  border-radius: 0.75rem !important;
-}
-.react-flow__attribution {
-  display: none;
-}
-
-@keyframes flow-dash {
-  to {
-    stroke-dashoffset: -32;
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--foreground);
+    font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  code, pre, kbd, .font-mono {
+    font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  button:not(:disabled), [role="button"] {
+    cursor: pointer;
+  }
+  /* Sleek custom scrollbars */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
   }
 }
-.flow-dash {
-  animation: flow-dash 1.2s linear infinite;
+
+/* Dot-grid background helper for Graph / Canvas / Studio stages */
+.studio-dot-grid {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--dot-color) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Ambient top studio glow */
+.studio-ambient {
+  background-image:
+    radial-gradient(ellipse 60% 38% at 50% -12%, rgba(245, 165, 36, 0.11), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 85% 0%, rgba(99, 102, 241, 0.08), transparent 70%);
+}
+
+/* Native <dialog> backdrop polish */
+dialog.studio-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  max-width: min(92vw, 680px);
+  width: 100%;
+}
+dialog.studio-dialog::backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(6px);
 }

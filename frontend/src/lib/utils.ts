@@ -8,17 +8,17 @@ export function cn(...inputs: ClassValue[]) {
 export function kindLabel(kind: string): string {
   switch (kind) {
     case "script_set":
-      return "Set";
+      return "Set 赋值";
     case "script_get":
-      return "Get";
+      return "Get 读取";
     case "script_add":
-      return "Add";
+      return "Add 累加";
     case "condition":
       return "条件分支";
     case "te_switch":
-      return "TE 开关";
+      return "TE 判断";
     case "js_source":
-      return "JS";
+      return "JS 源码";
     default:
       return kind;
   }
@@ -27,15 +27,17 @@ export function kindLabel(kind: string): string {
 export function kindBadgeClass(kind: string): string {
   switch (kind) {
     case "script_set":
-    case "script_get":
+      return "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/12 dark:text-amber-300";
     case "script_add":
-      return "border-violet-200 bg-violet-100 text-violet-700 dark:border-violet-800 dark:bg-violet-950/80 dark:text-violet-300";
+      return "border-orange-500/30 bg-orange-500/12 text-orange-700 dark:border-orange-400/30 dark:bg-orange-400/12 dark:text-orange-300";
+    case "script_get":
+      return "border-sky-500/30 bg-sky-500/12 text-sky-700 dark:border-sky-400/30 dark:bg-sky-400/12 dark:text-sky-300";
     case "condition":
-      return "border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300";
+      return "border-fuchsia-500/30 bg-fuchsia-500/12 text-fuchsia-700 dark:border-fuchsia-400/30 dark:bg-fuchsia-400/12 dark:text-fuchsia-300";
     case "te_switch":
-      return "border-blue-200 bg-blue-100 text-blue-700 dark:border-blue-800 dark:bg-blue-950/80 dark:text-blue-300";
+      return "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/12 dark:text-emerald-300";
     case "js_source":
-      return "border-orange-200 bg-orange-100 text-orange-700 dark:border-orange-800 dark:bg-orange-950/80 dark:text-orange-300";
+      return "border-indigo-500/30 bg-indigo-500/12 text-indigo-700 dark:border-indigo-400/30 dark:bg-indigo-400/12 dark:text-indigo-300";
     default:
       return "border-border bg-muted text-muted-foreground";
   }
@@ -52,12 +54,12 @@ export function formatLocation(c: {
   filePath?: string;
 }): string {
   if (c.sourceType === "map") {
-    return `地图：[${c.mapName || c.mapId}] → 事件：[${c.eventName || "?"} (ID: ${c.eventId})] → 页 ${
+    return `${c.mapName || `地图 #${c.mapId}`} › ${c.eventName || `事件 #${c.eventId}`} · 第 ${
       (c.pageIndex ?? 0) + 1
-    } → 行 ${c.lineNo}`;
+    } 页 第 ${c.lineNo} 行`;
   }
   if (c.sourceType === "common") {
-    return `公共事件：[${c.eventName || "?"} (ID: ${c.eventId})] → 行 ${c.lineNo}`;
+    return `公共事件 · ${c.eventName || `#${c.eventId}`} · 第 ${c.lineNo} 行`;
   }
-  return `文件：${c.filePath} → 第 ${c.lineNo} 行`;
+  return `${c.filePath} · 第 ${c.lineNo} 行`;
 }

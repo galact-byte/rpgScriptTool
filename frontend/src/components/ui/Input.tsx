@@ -8,9 +8,9 @@ export function Input({
   return (
     <input
       className={cn(
-        "h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none transition",
-        "placeholder:text-muted-foreground",
-        "focus:border-primary focus:ring-2 focus:ring-ring",
+        "h-9 w-full rounded-lg border border-input bg-[var(--bg-subtle)] px-3 text-sm text-foreground outline-none transition-all",
+        "placeholder:text-muted-foreground/75",
+        "focus:border-primary focus:bg-card focus:ring-2 focus:ring-ring",
         className
       )}
       {...props}
@@ -26,8 +26,8 @@ export function Select({
   return (
     <select
       className={cn(
-        "h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none transition",
-        "focus:border-primary focus:ring-2 focus:ring-ring",
+        "h-9 w-full rounded-lg border border-input bg-[var(--bg-subtle)] px-3 text-sm text-foreground outline-none transition-all",
+        "focus:border-primary focus:bg-card focus:ring-2 focus:ring-ring",
         className
       )}
       {...props}

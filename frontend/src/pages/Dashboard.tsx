@@ -341,11 +341,12 @@ export default function Dashboard({ onProject }: DashProps) {
   const scanning = dash?.scanning || scan?.scanning;
 
   return (
-    <AppShell className="project-overview"
+    <AppShell className="project-overview studio-ambient"
       header={
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div className="mr-auto min-w-0">
-            <h1>工程概览</h1>
+            <h1 className="text-[16px] font-semibold tracking-tight text-foreground">工程概览</h1>
+            <p className="text-[11px] text-muted-foreground">索引统计、变量管理、OLE 剪贴板注入与改写快照</p>
           </div>
           <Button variant="outline" size="sm" onClick={openProject}>
             <FolderOpen className="h-4 w-4" /> 打开项目
@@ -400,10 +401,10 @@ export default function Dashboard({ onProject }: DashProps) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className="overview-sheet mx-auto flex flex-col"
+            className="mx-auto flex max-w-6xl flex-col gap-5"
           >
             {/* 概览行 */}
-            <div className="overview-stats grid">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <Card>
                 <CardHeader>
                   <CardTitle>工程信息</CardTitle>
@@ -447,7 +448,7 @@ export default function Dashboard({ onProject }: DashProps) {
                 </CardContent>
               </Card>
 
-              <Card className="md:col-span-2">
+              <Card className="lg:col-span-2">
                 <CardHeader>
                   <CardTitle>常用变量</CardTitle>
                 </CardHeader>
@@ -466,7 +467,7 @@ export default function Dashboard({ onProject }: DashProps) {
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full rounded-full bg-sky-600 dark:bg-sky-400"
+                            className="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-300 shadow-[0_0_10px_rgba(245,165,36,0.35)]"
                             style={{ width: `${(v.callCount / topMax) * 100}%` }}
                           />
                         </div>
@@ -477,7 +478,7 @@ export default function Dashboard({ onProject }: DashProps) {
                 </CardContent>
               </Card>
 
-              <Card className="md:col-span-3">
+              <Card className="lg:col-span-3">
                 <CardHeader>
                   <CardTitle>引用分布</CardTitle>
                 </CardHeader>
@@ -488,9 +489,9 @@ export default function Dashboard({ onProject }: DashProps) {
                     <div className="space-y-3">
                       <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
                         {[
-                          { key: "script", label: "脚本调用", count: kindBreakdown.script, cls: "bg-violet-500" },
-                          { key: "cond", label: "条件分支", count: kindBreakdown.cond, cls: "bg-emerald-500" },
-                          { key: "te", label: "TE 开关", count: kindBreakdown.te, cls: "bg-blue-500" },
+                          { key: "script", label: "脚本调用", count: kindBreakdown.script, cls: "bg-amber-500" },
+                          { key: "cond", label: "条件分支", count: kindBreakdown.cond, cls: "bg-fuchsia-500" },
+                          { key: "te", label: "TE 开关", count: kindBreakdown.te, cls: "bg-emerald-500" },
                         ]
                           .filter((s) => s.count > 0)
                           .map((s) => (
@@ -504,9 +505,9 @@ export default function Dashboard({ onProject }: DashProps) {
                       </div>
                       <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
                         {[
-                          { label: "脚本调用", count: kindBreakdown.script, dot: "bg-violet-500" },
-                          { label: "条件分支", count: kindBreakdown.cond, dot: "bg-emerald-500" },
-                          { label: "TE 开关", count: kindBreakdown.te, dot: "bg-blue-500" },
+                          { label: "脚本调用", count: kindBreakdown.script, dot: "bg-amber-500" },
+                          { label: "条件分支", count: kindBreakdown.cond, dot: "bg-fuchsia-500" },
+                          { label: "TE 开关", count: kindBreakdown.te, dot: "bg-emerald-500" },
                         ].map((s) => (
                           <span key={s.label} className="flex items-center gap-1.5 text-muted-foreground">
                             <span className={cn("h-2 w-2 rounded-full", s.dot)} />
@@ -563,7 +564,7 @@ export default function Dashboard({ onProject }: DashProps) {
               </CardHeader>
               <CardContent>
                 {selectMode && (
-                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-accent/60 px-3 py-2">
+                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/10 px-3 py-2">
                     <Button size="sm" variant="outline" onClick={toggleSelectAllPage}>
                       本页全选
                     </Button>
@@ -601,7 +602,7 @@ export default function Dashboard({ onProject }: DashProps) {
                         <div
                           key={v.name}
                           className={cn(
-                            "group relative rounded-xl border bg-gradient-to-br from-card to-muted/40 p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+                            "group relative rounded-xl border bg-gradient-to-br from-card to-[var(--bg-subtle)] p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
                             checked ? "border-primary ring-2 ring-ring" : "border-border hover:border-primary/30"
                           )}
                         >

@@ -7,6 +7,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, AlertCircle, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ToastItem = { id: number; message: string; type: "ok" | "err" | "info" };
@@ -30,24 +31,28 @@ export function ToastProvider({ children }: PropsWithChildren) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-80 flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-5 right-5 z-[60] flex w-80 flex-col gap-2">
         <AnimatePresence initial={false}>
           {items.map((t) => (
             <motion.div
               key={t.id}
               data-notice={t.type}
-              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.18 }}
               className={cn(
-                "rounded-xl border px-4 py-3 text-sm shadow-lg",
+                "pointer-events-auto flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-sm backdrop-blur-md",
                 t.type === "ok" && "border-success-border bg-success-bg text-success-fg",
                 t.type === "err" && "border-danger-border bg-danger-bg text-danger-fg",
                 t.type === "info" && "border-info-border bg-info-bg text-info-fg"
               )}
+              style={{ boxShadow: "var(--shadow-float)" }}
             >
-              {t.message}
+              {t.type === "ok" && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+              {t.type === "err" && <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+              {t.type === "info" && <Info className="mt-0.5 h-4 w-4 shrink-0" />}
+              <span className="leading-snug">{t.message}</span>
             </motion.div>
           ))}
         </AnimatePresence>
