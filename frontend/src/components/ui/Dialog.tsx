@@ -2,7 +2,6 @@ import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, type PropsWithChildren, type ReactNode } from "react";
-import { Button } from "./Button";
 
 export function Dialog({
   open,
@@ -27,26 +26,27 @@ export function Dialog({
   useEffect(() => {
     if (!open) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.isComposing || event.repeat || event.defaultPrevented) return;
-      if (document.querySelector('dialog[open]')) return;
+      if (event.key !== "Escape" || event.isComposing || event.repeat || event.defaultPrevented) return;
+      if (document.querySelector("dialog[open]")) return;
       const panels = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
       if (!panel.current || panels[panels.length - 1] !== panel.current) return;
       event.preventDefault();
       onClose();
     };
-    document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
   }, [open, onClose]);
+
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
           <motion.div
-            className="absolute inset-0 bg-overlay backdrop-blur-[2px]"
+            className="absolute inset-0 bg-overlay backdrop-blur-[4px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: 0.16 }}
             onClick={onClose}
           />
           <motion.div
@@ -55,23 +55,29 @@ export function Dialog({
             aria-modal="true"
             aria-label={title}
             className={cn(
-              "relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl",
+              "relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-border/90 bg-card text-card-foreground",
               full
                 ? "h-[min(96vh,980px)] max-w-[96vw]"
                 : wide
                   ? "max-h-[90vh] max-w-5xl"
-                  : "max-h-[90vh] max-w-lg"
+                  : "max-h-[90vh] max-w-[500px]"
             )}
-            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            style={{ boxShadow: "var(--shadow-float)" }}
+            initial={{ opacity: 0, y: 14, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3">
-              <h2 className="truncate text-base font-semibold text-foreground">{title}</h2>
-              <Button variant="ghost" size="sm" onClick={onClose} aria-label="关闭">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-muted/30 px-5 py-3.5">
+              <h2 className="truncate text-[15px] font-bold tracking-tight text-foreground">{title}</h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="关闭"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
                 <X className="h-4 w-4" />
-              </Button>
+              </button>
             </div>
             <div
               className={cn(
@@ -83,7 +89,7 @@ export function Dialog({
               {children}
             </div>
             {footer && (
-              <div className="shrink-0 border-t border-border bg-muted/60 px-5 py-3">{footer}</div>
+              <div className="shrink-0 border-t border-border/80 bg-muted/35 px-5 py-3">{footer}</div>
             )}
           </motion.div>
         </div>

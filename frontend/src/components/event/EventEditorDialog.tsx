@@ -2239,15 +2239,15 @@ function CommandEditorDialog({
               </label>
               <label>
                 背景
-                <select value={Number(head.parameters?.[2] ?? 0)} onChange={e => setHeadParam(2, Number(e.target.value))}>
+                <Select value={String(head.parameters?.[2] ?? 0)} onChange={e => setHeadParam(2, Number(e.target.value))}>
                   <option value={0}>窗口</option><option value={1}>暗色</option><option value={2}>透明</option>
-                </select>
+                </Select>
               </label>
               <label>
                 显示位置
-                <select aria-label="显示位置" value={Number(head.parameters?.[3] ?? 2)} onChange={e => setHeadParam(3, Number(e.target.value))}>
+                <Select aria-label="显示位置" value={String(head.parameters?.[3] ?? 2)} onChange={e => setHeadParam(3, Number(e.target.value))}>
                   <option value={0}>上方</option><option value={1}>居中</option><option value={2}>下方</option>
-                </select>
+                </Select>
               </label>
               <label className="col-span-2">
                 说话人 (MZ)

@@ -95,14 +95,15 @@ export function ProjectShelf({ path, change }: { path: string; change: (path: st
       >
         <header>
           <h2>工程库</h2>
-          <button disabled={busy} onClick={() => open()}>
-            <FolderPlus size={17} />
+          <button type="button" className="book-primary" disabled={busy} onClick={() => open()}>
+            <FolderPlus size={15} />
             添加工程
           </button>
-          <button aria-label="关闭" disabled={busy} onClick={() => dialog.current?.close()}>
-            <X size={18} />
+          <button type="button" aria-label="关闭" disabled={busy} onClick={() => dialog.current?.close()}>
+            <X size={17} />
           </button>
         </header>
+        <div className="dialog-body">
         <fieldset disabled={busy}>
           {active.map((b) => (
             <div className="book-line" key={b.path}>
@@ -216,7 +217,8 @@ export function ProjectShelf({ path, change }: { path: string; change: (path: st
             </details>
           )}
         </fieldset>
-        {error && <p role="alert">{error}</p>}
+        {error && <p className="px-3 py-2 text-xs" role="alert">{error}</p>}
+        </div>
       </dialog>
     </>
   );

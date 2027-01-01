@@ -7,6 +7,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, AlertCircle, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ToastItem = { id: number; message: string; type: "ok" | "err" | "info" };
@@ -36,18 +37,22 @@ export function ToastProvider({ children }: PropsWithChildren) {
             <motion.div
               key={t.id}
               data-notice={t.type}
-              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.18 }}
               className={cn(
-                "rounded-xl border px-4 py-3 text-sm shadow-lg",
-                t.type === "ok" && "border-success-border bg-success-bg text-success-fg",
-                t.type === "err" && "border-danger-border bg-danger-bg text-danger-fg",
-                t.type === "info" && "border-info-border bg-info-bg text-info-fg"
+                "flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium backdrop-blur-md",
+                t.type === "ok" && "border-success-border bg-success-bg/95 text-success-fg",
+                t.type === "err" && "border-danger-border bg-danger-bg/95 text-danger-fg",
+                t.type === "info" && "border-info-border bg-info-bg/95 text-info-fg"
               )}
+              style={{ boxShadow: "var(--shadow-float)" }}
             >
-              {t.message}
+              {t.type === "ok" && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+              {t.type === "err" && <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+              {t.type === "info" && <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
+              <span className="min-w-0 flex-1 leading-snug">{t.message}</span>
             </motion.div>
           ))}
         </AnimatePresence>

@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card text-card-foreground shadow-sm",
+        "rounded-2xl border border-border bg-card text-card-foreground",
         className
       )}
       style={{ boxShadow: "var(--shadow-card)" }}
@@ -23,7 +23,7 @@ export function CardHeader({
   children,
 }: PropsWithChildren<{ className?: string }>) {
   return (
-    <div className={cn("flex items-center justify-between gap-2 px-4 pb-2 pt-4", className)}>
+    <div className={cn("flex items-center justify-between gap-2 px-5 pb-2.5 pt-4", className)}>
       {children}
     </div>
   );
@@ -42,5 +42,5 @@ export function CardContent({
   className,
   children,
 }: PropsWithChildren<{ className?: string }>) {
-  return <div className={cn("px-4 pb-4", className)}>{children}</div>;
+  return <div className={cn("px-5 pb-5", className)}>{children}</div>;
 }

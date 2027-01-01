@@ -34,6 +34,8 @@ import {
   Search,
   BoxSelect,
   X,
+  GripVertical,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -85,34 +87,63 @@ function EventNodeView({ data, selected }: NodeProps) {
   return (
     <div
       className={cn(
-        "w-[200px] rounded-xl border-2 bg-card px-3 py-2 text-card-foreground shadow-md",
-        selected ? "border-primary shadow-primary/20" : "border-border",
+        "group relative w-[216px] rounded-2xl border bg-card/95 text-card-foreground backdrop-blur-md transition-all",
+        selected
+          ? "border-primary ring-4 ring-primary/15 shadow-lg"
+          : "border-border/90 hover:border-primary/45 shadow-md",
         d.draft && "border-dashed border-amber-400"
       )}
     >
-      <Handle type="target" position={Position.Left} className="!bg-primary !border-card" />
-      <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-        {d.mapName || `Map${d.mapId}`}
-      </div>
-      <div className="mt-0.5 text-sm font-semibold text-card-foreground">
-        #{d.eventId} {d.eventName || "未命名"}
-      </div>
-      {d.variables?.length > 0 && (
-        <div className="mt-1.5 flex flex-wrap gap-1">
-          {d.variables.slice(0, 6).map((v) => (
-            <span
-              key={v}
-              className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] text-violet-700 dark:bg-violet-950/70 dark:text-violet-300"
-            >
-              {v}
-            </span>
-          ))}
-          {d.variables.length > 6 && (
-            <span className="text-[10px] text-muted-foreground">+{d.variables.length - 6}</span>
+      <Handle
+        type="target"
+        position={Position.Left}
+        className="!-left-2 !h-3.5 !w-3.5 !rounded-full !border-2 !border-card !bg-primary !shadow-sm transition-transform hover:!scale-125"
+      />
+      <div className="overflow-hidden rounded-t-[15px]">
+        <div
+          className={cn(
+            "h-1.5 w-full",
+            d.draft
+              ? "bg-gradient-to-r from-amber-400 to-orange-400"
+              : "bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-400"
           )}
+        />
+      </div>
+      <div className="px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground">
+            {d.mapName || `Map ${d.mapId}`}
+          </span>
+          <span className="font-mono text-[10.5px] font-semibold text-primary">
+            #{String(d.eventId).padStart(2, "0")}
+          </span>
         </div>
-      )}
-      <Handle type="source" position={Position.Right} className="!bg-primary !border-card" />
+        <div className="mt-1.5 truncate text-sm font-bold text-card-foreground">
+          {d.eventName || "未命名事件"}
+        </div>
+        {d.variables?.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {d.variables.slice(0, 6).map((v) => (
+              <span
+                key={v}
+                className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-foreground"
+              >
+                {v}
+              </span>
+            ))}
+            {d.variables.length > 6 && (
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                +{d.variables.length - 6}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      <Handle
+        type="source"
+        position={Position.Right}
+        className="!-right-2 !h-3.5 !w-3.5 !rounded-full !border-2 !border-card !bg-primary !shadow-sm transition-transform hover:!scale-125"
+      />
     </div>
   );
 }
@@ -1098,21 +1129,40 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside hidden={!directory} className="canvas-directory flex shrink-0 flex-col border-r border-border bg-card">
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
+        <aside
+          hidden={!directory}
+          className="canvas-directory flex shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-card/95 backdrop-blur-md"
+          style={{ boxShadow: "var(--shadow-card)" }}
+        >
           {/* 标记地图分组 */}
-          <div className="border-b border-border px-3 py-2">
-            <div className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-              <Star className="h-3.5 w-3.5 text-amber-500" />
-              地图分组
+          <div className="border-b border-border/70 bg-muted/35 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Star className="h-3.5 w-3.5 text-amber-500" />
+                收藏分组
+              </span>
+              {activeGroup && (
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-card px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground border border-border">
+                  <input
+                    type="checkbox"
+                    className="h-3 w-3 accent-primary"
+                    checked={onlyGroupMaps}
+                    onChange={(e) => setOnlyGroupMaps(e.target.checked)}
+                  />
+                  仅看本组
+                </label>
+              )}
             </div>
-            <div className="mb-1.5 flex flex-wrap gap-1">
+            <div className="mb-2 flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => setActiveGroup(null)}
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-medium",
-                  !activeGroupId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-secondary-hover"
+                  "cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all",
+                  !activeGroupId
+                    ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-sm"
+                    : "bg-card text-muted-foreground border border-border hover:border-primary/40 hover:text-foreground"
                 )}
               >
                 全部地图
@@ -1123,18 +1173,18 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
                     type="button"
                     onClick={() => setActiveGroup(g.id)}
                     className={cn(
-                      "rounded-full px-2 py-0.5 text-[11px] font-medium",
+                      "cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all",
                       activeGroupId === g.id
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground hover:bg-secondary-hover"
+                        ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-sm"
+                        : "bg-card text-muted-foreground border border-border hover:border-primary/40 hover:text-foreground"
                     )}
                   >
                     {g.name}
-                    <span className="ml-1 opacity-70">{g.mapIds.length}</span>
+                    <span className="ml-1 font-mono opacity-75">{g.mapIds.length}</span>
                   </button>
                   <button
                     type="button"
-                    className="rounded p-0.5 text-muted-foreground hover:text-destructive"
+                    className="cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-danger-bg hover:text-destructive"
                     title="删除分组"
                     onClick={() => {
                       if (confirm(`删除分组「${g.name}」？`)) removeGroup(g.id);
@@ -1145,10 +1195,10 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
                 </span>
               ))}
             </div>
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               <Input
-                className="h-7 text-xs"
-                placeholder="新分组名"
+                className="h-8 bg-card text-xs"
+                placeholder="新建地图分组…"
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
                 onKeyDown={(e) => {
@@ -1161,7 +1211,8 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
               <Button
                 size="sm"
                 variant="secondary"
-                className="h-7 px-2"
+                className="h-8 shrink-0 px-2.5"
+                title="添加分组"
                 onClick={() => {
                   if (!newGroupName.trim()) return;
                   addGroup(newGroupName.trim());
@@ -1171,43 +1222,32 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
                 <FolderPlus className="h-3.5 w-3.5" />
               </Button>
             </div>
-            {activeGroup ? (
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <p className="text-[10px] text-muted-foreground">
-                  点地图旁 ★ 加入/移出「{activeGroup.name}」
-                </p>
-                <label className="flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={onlyGroupMaps}
-                    onChange={(e) => setOnlyGroupMaps(e.target.checked)}
-                  />
-                  仅看本组
-                </label>
-              </div>
-            ) : (
-              <p className="mt-1 text-[10px] text-muted-foreground">
-                先点选上方分组，再在地图列表用 ★ 收藏
-              </p>
-            )}
           </div>
 
-          <div className="border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground">
-            <MapIcon className="mr-1 inline h-3.5 w-3.5" />
-            地图列表
-            <span className="ml-1 font-normal">({filteredMaps.length}/{maps.length})</span>
+          {/* 地图列表 */}
+          <div className="flex items-center justify-between px-3 pt-3 pb-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <MapIcon className="h-3.5 w-3.5 text-primary" />
+              地图列表
+            </span>
+            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px] font-semibold text-muted-foreground">
+              {filteredMaps.length}/{maps.length}
+            </span>
           </div>
-          <div className="border-b border-border px-2 py-1.5">
-            <Input
-              className="h-7 text-xs"
-              placeholder="筛选地图…"
-              value={mapFilter}
-              onChange={(e) => setMapFilter(e.target.value)}
-            />
+          <div className="px-2.5 pb-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="h-8 pl-8 text-xs bg-muted/50 border-transparent focus:bg-card"
+                placeholder="搜索地图名称或 ID…"
+                value={mapFilter}
+                onChange={(e) => setMapFilter(e.target.value)}
+              />
+            </div>
           </div>
-          <div className="max-h-[32%] overflow-auto">
+          <div className="max-h-[34%] space-y-1 overflow-y-auto px-2 pb-2">
             {filteredMaps.length === 0 ? (
-              <p className="p-4 text-xs text-muted-foreground">
+              <p className="py-6 text-center text-xs text-muted-foreground">
                 {maps.length === 0
                   ? "请先打开并扫描项目"
                   : onlyGroupMaps && activeGroup
@@ -1218,29 +1258,52 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
               filteredMaps.map((m) => {
                 const mid = Number(m.id);
                 const inActive = !!activeGroup?.mapIds.includes(mid);
+                const selectedMap = mapId === mid;
                 return (
                   <div
                     key={m.id}
                     className={cn(
-                      "flex w-full items-center gap-1 border-b border-border/60 px-2 py-1.5 text-sm",
-                      mapId === mid && "bg-accent text-accent-foreground",
-                      inActive && mapId !== mid && "bg-amber-50/60 dark:bg-amber-950/20"
+                      "group flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-[13px] transition-all",
+                      selectedMap
+                        ? "border-primary/35 bg-gradient-to-r from-indigo-500/12 via-violet-500/8 to-transparent text-foreground shadow-xs"
+                        : inActive
+                          ? "border-amber-400/30 bg-amber-50/50 hover:border-amber-400/50 dark:bg-amber-950/20"
+                          : "border-transparent hover:bg-muted/80"
                     )}
                   >
                     <button
                       type="button"
-                      className="min-w-0 flex-1 truncate text-left font-medium hover:underline"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
                       onClick={() => selectMap(mid)}
                     >
-                      #{mid} {m.name || "未命名"}
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-bold transition-colors",
+                          selectedMap
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground group-hover:bg-card"
+                        )}
+                      >
+                        {String(mid).padStart(3, "0")}
+                      </span>
+                      <span
+                        className={cn(
+                          "min-w-0 flex-1 truncate font-medium",
+                          selectedMap ? "font-semibold text-primary" : "text-foreground"
+                        )}
+                      >
+                        {m.name || "未命名地图"}
+                      </span>
                     </button>
                     {activeGroup ? (
                       <button
                         type="button"
                         title={inActive ? `从「${activeGroup.name}」移除` : `加入「${activeGroup.name}」`}
                         className={cn(
-                          "shrink-0 rounded p-0.5",
-                          inActive ? "text-amber-500" : "text-muted-foreground hover:text-amber-500"
+                          "shrink-0 cursor-pointer rounded-lg p-1 transition-colors",
+                          inActive
+                            ? "text-amber-500 hover:bg-amber-500/15"
+                            : "text-muted-foreground/50 opacity-0 group-hover:opacity-100 hover:text-amber-500"
                         )}
                         onClick={(e) => {
                           e.preventDefault();
@@ -1261,7 +1324,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
                       <button
                         type="button"
                         title="先选择一个分组"
-                        className="shrink-0 rounded p-0.5 text-muted-foreground/40"
+                        className="shrink-0 cursor-pointer rounded-lg p-1 text-muted-foreground/35 opacity-0 transition-opacity group-hover:opacity-100"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -1277,38 +1340,63 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
             )}
           </div>
 
-          <div className="border-b border-t border-border px-3 py-2 text-xs font-semibold text-muted-foreground">
-            <FileText className="mr-1 inline h-3.5 w-3.5" />
-            事件列表 {mapId != null ? `(Map ${mapId})` : ""}
-            <span className="ml-1 font-normal">({filteredEvents.length})</span>
+          {/* 事件列表 */}
+          <div className="flex items-center justify-between border-t border-border/70 px-3 pt-3 pb-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <FileText className="h-3.5 w-3.5 text-violet-500" />
+              事件卡片 {mapId != null ? `· Map ${mapId}` : ""}
+            </span>
+            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px] font-semibold text-muted-foreground">
+              {filteredEvents.length}
+            </span>
           </div>
-          <div className="border-b border-border px-2 py-1.5">
-            <Input
-              className="h-7 text-xs"
-              placeholder="筛选事件…"
-              value={eventFilter}
-              onChange={(e) => setEventFilter(e.target.value)}
-              disabled={mapId == null}
-            />
+          <div className="px-2.5 pb-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="h-8 pl-8 text-xs bg-muted/50 border-transparent focus:bg-card"
+                placeholder="搜索事件或拖入画布…"
+                value={eventFilter}
+                onChange={(e) => setEventFilter(e.target.value)}
+                disabled={mapId == null}
+              />
+            </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-3">
             {mapId == null ? (
-              <p className="p-4 text-xs text-muted-foreground">请选择地图</p>
+              <p className="py-8 text-center text-xs text-muted-foreground">请先在上方选择地图</p>
             ) : filteredEvents.length === 0 ? (
-              <p className="p-4 text-xs text-muted-foreground">该地图暂无事件</p>
+              <p className="py-8 text-center text-xs text-muted-foreground">该地图暂无事件</p>
             ) : (
               filteredEvents.map((ev) => (
                 <div
                   key={ev.eventId}
                   draggable
                   onDragStart={(e) => onDragStart(e, ev)}
-                  className="flex items-center gap-1 border-b border-border/60 px-3 py-1 transition hover:bg-muted active:cursor-grabbing"
+                  className="group flex items-center gap-1.5 rounded-xl border border-border/70 bg-background/60 px-2 py-1.5 transition-all hover:border-primary/40 hover:bg-card hover:shadow-sm active:scale-[0.99] active:cursor-grabbing"
                 >
-                  <button className="min-w-0 flex-1 truncate py-1 text-left text-sm font-medium text-card-foreground" title="编辑事件，或拖到画布" onClick={() => openDetail(ev.mapId, ev.eventId)}>
-                    #{ev.eventId} {ev.eventName || "未命名"}
+                  <GripVertical className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40 group-hover:text-muted-foreground" />
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-0.5 text-left"
+                    title="点击编辑事件，或拖拽到右侧画布"
+                    onClick={() => openDetail(ev.mapId, ev.eventId)}
+                  >
+                    <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-muted-foreground">
+                      #{String(ev.eventId).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-card-foreground group-hover:text-primary">
+                      {ev.eventName || "未命名事件"}
+                    </span>
                   </button>
-                  <button className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-primary" title="加入画布" aria-label={`加入画布：${ev.eventName || ev.eventId}`} onClick={() => addEventToCanvas(ev)}>
-                    <Plus size={16}/>
+                  <button
+                    type="button"
+                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-muted/80 text-muted-foreground transition-all hover:bg-gradient-to-r hover:from-indigo-500 hover:to-violet-500 hover:text-white hover:shadow-sm"
+                    title="加入画布"
+                    aria-label={`加入画布：${ev.eventName || ev.eventId}`}
+                    onClick={() => addEventToCanvas(ev)}
+                  >
+                    <Plus size={14} />
                   </button>
                 </div>
               ))
@@ -1317,7 +1405,8 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
         </aside>
 
         <div
-          className="relative min-w-0 flex-1 bg-background"
+          className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-border bg-background"
+          style={{ boxShadow: "var(--shadow-card)" }}
           ref={rfWrapper}
           onDrop={onDrop}
           onDragOver={(e) => e.preventDefault()}
@@ -1358,6 +1447,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
             elementsSelectable
             nodesDraggable
             nodesConnectable
+            connectionRadius={32}
             elevateNodesOnSelect
             deleteKeyCode={["Backspace", "Delete"]}
             colorMode={isDark ? "dark" : "light"}
@@ -1366,9 +1456,21 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
             <Background gap={16} size={1} color="var(--canvas-dot)" />
             <Controls />
             {nodes.length > 0 && <MiniMap pannable zoomable className="!bg-card !border-border" />}
-            {!nodes.length && <p className="pointer-events-none absolute inset-0 z-10 grid place-items-center text-sm text-muted-foreground">
-              {directory ? "从左侧拖入事件，或点击事件旁的加号" : "打开地图目录添加事件"}
-            </p>}
+            {!nodes.length && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+                <div className="flex max-w-sm flex-col items-center rounded-2xl border border-border/80 bg-card/80 px-8 py-7 text-center backdrop-blur-md" style={{ boxShadow: "var(--shadow-card)" }}>
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/15 via-violet-500/15 to-sky-500/15 text-primary">
+                    <Sparkles className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-sm font-bold text-foreground">编排你的事件关系画布</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                    {directory
+                      ? "从左侧拖拽事件卡片到此处，或点击卡片右侧的 + 一键加入；右键空白处可快速新建事件或分组框。"
+                      : "点击左上角「地图目录」展开侧边栏，即可拖入或添加事件节点。"}
+                  </p>
+                </div>
+              </div>
+            )}
           </ReactFlow>
 
           {searchOpen && (

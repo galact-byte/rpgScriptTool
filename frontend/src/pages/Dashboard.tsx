@@ -20,7 +20,7 @@ import {
 import { Events } from "@wailsio/runtime";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
+import { Input, Select } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
@@ -416,7 +416,7 @@ export default function Dashboard({ onProject }: DashProps) {
                     <span className="text-muted-foreground">路径 </span>
                     {dash.projectPath}
                   </p>
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <Stat label="变量" value={dash.variableCount} />
                     <Stat label="引用" value={dash.callCount} />
                     <Stat label="文件" value={dash.fileCount} />
@@ -458,19 +458,19 @@ export default function Dashboard({ onProject }: DashProps) {
                     (dash.topVariables || []).map((v) => (
                       <button
                         key={v.name}
-                        className="flex w-full items-center gap-3 text-left"
+                        className="group flex w-full cursor-pointer items-center gap-3 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-muted/70"
                         onClick={() => setSelected(v)}
                       >
-                        <span className="w-28 truncate text-xs font-medium text-foreground">
+                        <span className="w-28 truncate text-xs font-medium text-foreground group-hover:text-primary">
                           {v.name}
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full rounded-full bg-sky-600 dark:bg-sky-400"
+                            className="h-full rounded-full bg-primary transition-all"
                             style={{ width: `${(v.callCount / topMax) * 100}%` }}
                           />
                         </div>
-                        <span className="w-8 text-right text-xs text-muted-foreground">{v.callCount}</span>
+                        <span className="w-8 text-right font-mono text-xs text-muted-foreground">{v.callCount}</span>
                       </button>
                     ))
                   )}
@@ -734,8 +734,7 @@ export default function Dashboard({ onProject }: DashProps) {
 
           <label className="block space-y-1 text-sm text-foreground">
             剪贴板事件格式
-            <select
-              className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground"
+            <Select
               value={cfg?.clipboardFormat || "mz"}
               onChange={(e) =>
                 setCfg((c) => ({ ...(c as Config), clipboardFormat: e.target.value }))
@@ -745,7 +744,7 @@ export default function Dashboard({ onProject }: DashProps) {
               <option value="mv" disabled>
                 RPG Maker MV（预留）
               </option>
-            </select>
+            </Select>
           </label>
 
           <div className="rounded-xl border border-border bg-muted/80 p-4 space-y-3">
@@ -792,15 +791,14 @@ export default function Dashboard({ onProject }: DashProps) {
 
             <label className="block space-y-1 text-sm text-foreground">
               注入策略
-              <select
-                className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground"
+              <Select
                 value={injectMode}
                 onChange={(e) => setInjectMode(e.target.value)}
               >
                 <option value="auto">自动（有 bin 用完美，否则回退）</option>
                 <option value="perfect">强制完美 OLE（需有效 bin）</option>
                 <option value="fallback">强制回退（huitui 纯净注入）</option>
-              </select>
+              </Select>
             </label>
 
             <div className="flex flex-wrap gap-2">
@@ -909,9 +907,9 @@ function Stat({
   small?: boolean;
 }) {
   return (
-    <div className="rounded-lg bg-muted px-2.5 py-2">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className={cn("font-semibold text-card-foreground", small ? "text-xs" : "text-lg")}>
+    <div className="rounded-xl border border-border/70 bg-muted/60 px-3 py-2">
+      <div className="text-[10.5px] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className={cn("mt-0.5 font-mono font-bold text-card-foreground", small ? "text-xs font-sans font-semibold" : "text-lg")}>
         {value}
       </div>
     </div>

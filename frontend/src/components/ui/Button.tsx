@@ -6,19 +6,19 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   default:
-    "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm",
+    "bg-gradient-to-r from-indigo-500 to-violet-500 text-white hover:from-indigo-600 hover:to-violet-600 shadow-sm shadow-indigo-500/20 active:scale-[0.98]",
   secondary:
-    "bg-secondary text-secondary-foreground hover:bg-secondary-hover",
+    "bg-secondary text-secondary-foreground hover:bg-secondary-hover active:scale-[0.98]",
   outline:
-    "border border-border bg-card text-foreground hover:bg-muted",
+    "border border-border bg-card text-foreground hover:bg-muted hover:border-primary/35 active:scale-[0.98]",
   ghost: "text-foreground hover:bg-muted",
-  danger: "bg-destructive text-destructive-foreground hover:opacity-90",
+  danger: "bg-destructive text-destructive-foreground hover:opacity-90 shadow-sm",
 };
 
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-xs rounded-lg",
   md: "h-9 px-4 text-sm rounded-lg",
-  lg: "h-11 px-5 text-sm rounded-xl",
+  lg: "h-10 px-5 text-sm rounded-xl",
 };
 
 export function Button({
@@ -33,7 +33,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex cursor-pointer items-center justify-center gap-1.5 font-medium transition-all disabled:pointer-events-none disabled:opacity-50",
         variants[variant],
         sizes[size],
         className
