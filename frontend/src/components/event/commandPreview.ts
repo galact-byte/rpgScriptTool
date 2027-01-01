@@ -25,8 +25,15 @@ export function cmdPreview(
 ): string {
   const p = c.parameters || [];
   switch (c.code) {
-    case 101:
-      return String(p[4] ?? "");
+    case 101: {
+      const speaker = String(p[4] ?? "").trim();
+      const face = String(p[0] ?? "").trim();
+      const bg = ["窗口", "暗背景", "透明"][Number(p[2] ?? 0)] ?? "窗口";
+      const pos = ["顶部", "居中", "底部"][Number(p[3] ?? 2)] ?? "底部";
+      if (speaker) return face ? `${speaker} (${face}#${p[1] ?? 0})` : speaker;
+      if (face) return `${face}#${p[1] ?? 0} · ${bg} · ${pos}`;
+      return `${bg} · ${pos}`;
+    }
     case 401:
     case 405:
     case 108:

@@ -81,9 +81,13 @@ export function ProjectShelf({ path, change }: { path: string; change: (path: st
           dialog.current?.showModal();
         }}
       >
-        <svg aria-hidden="true" width="32" height="30" viewBox="0 0 32 30"><path fill="#2788fa" d="M1 11 31 1 23 27 15 18 8 24 9 15Z"/><path fill="#103abb" d="m9 15 22-14-16 17-7 6Z"/><path fill="#ffd15a" d="m19 9 2 5 5 1-5 2-2 5-2-5-5-2 5-1Z"/></svg>
+        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+          </svg>
+        </span>
         <span>{active.find((b) => b.path === path)?.name || "工程库"}</span>
-        <ChevronDown size={16} />
+        <ChevronDown size={14} className="text-muted-foreground" />
       </button>
       <dialog
         ref={dialog}

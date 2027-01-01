@@ -293,7 +293,7 @@ export function HypQuickInsert({ open, onClose, mode: initMode = "script", onIns
               </div>
             )}
 
-            <div className="rounded-xl border border-border bg-[#1e2433] p-3">
+            <div className="rounded-xl border border-border bg-[#1c1612] p-3">
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 预览
               </div>

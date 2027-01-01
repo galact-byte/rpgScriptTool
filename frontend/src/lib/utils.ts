@@ -29,13 +29,13 @@ export function kindBadgeClass(kind: string): string {
     case "script_set":
     case "script_get":
     case "script_add":
-      return "border-violet-200 bg-violet-100 text-violet-700 dark:border-violet-800 dark:bg-violet-950/80 dark:text-violet-300";
+      return "border-rose-200 bg-rose-100 text-rose-800 dark:border-rose-900 dark:bg-rose-950/70 dark:text-rose-200";
     case "condition":
-      return "border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300";
+      return "border-teal-200 bg-teal-100 text-teal-800 dark:border-teal-800 dark:bg-teal-950/70 dark:text-teal-200";
     case "te_switch":
-      return "border-blue-200 bg-blue-100 text-blue-700 dark:border-blue-800 dark:bg-blue-950/80 dark:text-blue-300";
+      return "border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-200";
     case "js_source":
-      return "border-orange-200 bg-orange-100 text-orange-700 dark:border-orange-800 dark:bg-orange-950/80 dark:text-orange-300";
+      return "border-orange-200 bg-orange-100 text-orange-800 dark:border-orange-900 dark:bg-orange-950/70 dark:text-orange-200";
     default:
       return "border-border bg-muted text-muted-foreground";
   }

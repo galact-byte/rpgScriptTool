@@ -75,8 +75,8 @@ export function HypParameter({
   const badgeStyle = data.te
     ? "bg-teal-500/12 text-teal-700 border-teal-500/25 dark:text-teal-300"
     : data.script
-      ? "bg-indigo-500/12 text-indigo-700 border-indigo-500/25 dark:text-indigo-300"
-      : "bg-violet-500/12 text-violet-700 border-violet-500/25 dark:text-violet-300";
+      ? "bg-primary/12 text-primary border-primary/25"
+      : "bg-amber-500/15 text-amber-900 border-amber-600/30 dark:text-amber-200";
 
   return (
     <Dialog

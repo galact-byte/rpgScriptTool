@@ -70,14 +70,14 @@ export function ScanInfo() {
   return (
     <div
       className={cn(
-        'scan-info hidden sm:inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors',
+        'scan-info hidden sm:inline-flex items-center gap-1.5 rounded-md border px-2.5 h-[30px] text-[11.5px] font-medium whitespace-nowrap transition-colors',
         hasError
           ? 'border-danger-border bg-danger-bg text-danger-fg'
           : scanning
             ? 'border-primary/30 bg-accent text-accent-foreground'
             : watch === 'on'
-              ? 'border-success-border bg-success-bg/70 text-success-fg'
-              : 'border-border bg-muted/70 text-muted-foreground'
+              ? 'border-success-border bg-success-bg/80 text-success-fg'
+              : 'border-border bg-muted/60 text-muted-foreground'
       )}
       title={`${scanText} · ${watchLabel}`}
     >

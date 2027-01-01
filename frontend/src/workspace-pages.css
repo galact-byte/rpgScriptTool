@@ -11,9 +11,9 @@
 }
 
 .project-overview h1 {
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .overview-sheet {
@@ -48,13 +48,13 @@
 }
 
 .overview-stats .bg-violet-500 {
-  background: #6366f1;
+  background: #c2412d;
 }
 .overview-stats .bg-emerald-500 {
-  background: #10b981;
+  background: #0f766e;
 }
 .overview-stats .bg-blue-500 {
-  background: #f59e0b;
+  background: #b45309;
 }
 
 .canvas-directory {
@@ -74,13 +74,7 @@
 }
 
 .event-canvas .react-flow {
-  background:
-    radial-gradient(
-      circle at 75% 15%,
-      color-mix(in srgb, var(--primary) 7%, transparent),
-      transparent 48%
-    ),
-    var(--background) !important;
+  background: var(--background) !important;
 }
 
 .event-canvas .react-flow__node-event > div {

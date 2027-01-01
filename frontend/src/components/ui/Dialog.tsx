@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, type PropsWithChildren, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export function Dialog({
   open,
@@ -37,10 +38,10 @@ export function Dialog({
     return () => document.removeEventListener("keydown", escape);
   }, [open, onClose]);
 
-  return (
+  const content = (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-5">
           <motion.div
             className="absolute inset-0 bg-overlay backdrop-blur-[4px]"
             initial={{ opacity: 0 }}
@@ -55,7 +56,7 @@ export function Dialog({
             aria-modal="true"
             aria-label={title}
             className={cn(
-              "relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-border/90 bg-card text-card-foreground",
+              "relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground",
               full
                 ? "h-[min(96vh,980px)] max-w-[96vw]"
                 : wide
@@ -68,8 +69,8 @@ export function Dialog({
             exit={{ opacity: 0, y: 8, scale: 0.97 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-muted/30 px-5 py-3.5">
-              <h2 className="truncate text-[15px] font-bold tracking-tight text-foreground">{title}</h2>
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-muted/35 px-5 py-3.5">
+              <h2 className="truncate text-[15px] font-semibold tracking-tight text-foreground">{title}</h2>
               <button
                 type="button"
                 onClick={onClose}
@@ -96,4 +97,6 @@ export function Dialog({
       )}
     </AnimatePresence>
   );
+
+  return typeof document !== "undefined" ? createPortal(content, document.body) : content;
 }

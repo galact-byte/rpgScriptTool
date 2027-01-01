@@ -99,13 +99,11 @@ function EventNodeView({ data, selected }: NodeProps) {
         position={Position.Left}
         className="!-left-2 !h-3.5 !w-3.5 !rounded-full !border-2 !border-card !bg-primary !shadow-sm transition-transform hover:!scale-125"
       />
-      <div className="overflow-hidden rounded-t-[15px]">
+      <div className="overflow-hidden rounded-t-[13px]">
         <div
           className={cn(
-            "h-1.5 w-full",
-            d.draft
-              ? "bg-gradient-to-r from-amber-400 to-orange-400"
-              : "bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-400"
+            "h-1 w-full",
+            d.draft ? "bg-amber-500" : "bg-primary/85"
           )}
         />
       </div>
@@ -258,11 +256,11 @@ function FlowEdge(props: EdgeProps) {
   });
   return (
     <>
-      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={{ stroke: "#6366f1", strokeWidth: 2 }} />
+      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={{ stroke: "#c2412d", strokeWidth: 2 }} />
       <path
         d={edgePath}
         fill="none"
-        stroke="#a5b4fc"
+        stroke="#f5b8ad"
         strokeWidth={2}
         strokeDasharray="6 10"
         className="react-flow__edge-path flow-dash"
@@ -724,7 +722,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
         source: e.source,
         target: e.target,
         type: "flow",
-        markerEnd: { type: MarkerType.ArrowClosed, color: "#6366f1" },
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#c4452d" },
       }));
       // 磁盘上的 x/y 一律是绝对坐标。先铺平，再按 parentId/childIds 吸附一次。
       let merged: Node[] = orderParentsFirst([...groupNodes, ...eventNodes]);
@@ -886,7 +884,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
           {
             ...c,
             type: "flow",
-            markerEnd: { type: MarkerType.ArrowClosed, color: "#6366f1" },
+            markerEnd: { type: MarkerType.ArrowClosed, color: "#c4452d" },
           },
           eds
         )
@@ -1161,7 +1159,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
                 className={cn(
                   "cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all",
                   !activeGroupId
-                    ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-sm"
+                    ? "bg-gradient-to-r from-rose-700 to-orange-700 text-white shadow-sm"
                     : "bg-card text-muted-foreground border border-border hover:border-primary/40 hover:text-foreground"
                 )}
               >
@@ -1175,7 +1173,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
                     className={cn(
                       "cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all",
                       activeGroupId === g.id
-                        ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-sm"
+                        ? "bg-gradient-to-r from-rose-700 to-orange-700 text-white shadow-sm"
                         : "bg-card text-muted-foreground border border-border hover:border-primary/40 hover:text-foreground"
                     )}
                   >
@@ -1265,7 +1263,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
                     className={cn(
                       "group flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-[13px] transition-all",
                       selectedMap
-                        ? "border-primary/35 bg-gradient-to-r from-indigo-500/12 via-violet-500/8 to-transparent text-foreground shadow-xs"
+                        ? "border-primary/35 bg-gradient-to-r from-rose-700/14 via-amber-500/10 to-transparent text-foreground shadow-xs"
                         : inActive
                           ? "border-amber-400/30 bg-amber-50/50 hover:border-amber-400/50 dark:bg-amber-950/20"
                           : "border-transparent hover:bg-muted/80"
@@ -1343,7 +1341,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
           {/* 事件列表 */}
           <div className="flex items-center justify-between border-t border-border/70 px-3 pt-3 pb-1.5">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              <FileText className="h-3.5 w-3.5 text-violet-500" />
+              <FileText className="h-3.5 w-3.5 text-primary" />
               事件卡片 {mapId != null ? `· Map ${mapId}` : ""}
             </span>
             <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px] font-semibold text-muted-foreground">
@@ -1391,7 +1389,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
                   </button>
                   <button
                     type="button"
-                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-muted/80 text-muted-foreground transition-all hover:bg-gradient-to-r hover:from-indigo-500 hover:to-violet-500 hover:text-white hover:shadow-sm"
+                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-muted/80 text-muted-foreground transition-all hover:bg-gradient-to-r hover:from-rose-700 hover:to-orange-700 hover:text-white hover:shadow-sm"
                     title="加入画布"
                     aria-label={`加入画布：${ev.eventName || ev.eventId}`}
                     onClick={() => addEventToCanvas(ev)}
@@ -1459,7 +1457,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
             {!nodes.length && (
               <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
                 <div className="flex max-w-sm flex-col items-center rounded-2xl border border-border/80 bg-card/80 px-8 py-7 text-center backdrop-blur-md" style={{ boxShadow: "var(--shadow-card)" }}>
-                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/15 via-violet-500/15 to-sky-500/15 text-primary">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-700/15 via-orange-600/12 to-amber-400/18 text-primary">
                     <Sparkles className="h-6 w-6" />
                   </div>
                   <h3 className="text-sm font-bold text-foreground">编排你的事件关系画布</h3>

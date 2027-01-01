@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import {
+  CONTENT_TRANSITION,
+  SPRING_INDICATOR,
+  VIEW_TRANSITION,
+} from "./lib/motion";
 import {
   BookOpen,
   ChevronRight,
@@ -44,9 +50,11 @@ import "./workspace-pages.css";
 
 export default function App() {
   return (
-    <ToastProvider>
-      <Workspace />
-    </ToastProvider>
+    <MotionConfig reducedMotion="user">
+      <ToastProvider>
+        <Workspace />
+      </ToastProvider>
+    </MotionConfig>
   );
 }
 
@@ -58,6 +66,13 @@ const tabIcons = {
   事件画布: Workflow,
   工程概览: PanelsTopLeft,
 };
+const tabShort = {
+  事件编辑: "剧本",
+  变量索引: "变量",
+  关系图谱: "关系",
+  事件画布: "画布",
+  工程概览: "概览",
+} as const;
 type Tab = (typeof tabs)[number];
 
 const scopes = ["全部", "写入", "判断", "读取"];
@@ -104,38 +119,73 @@ function Workspace() {
     };
   }, [toast]);
   return (
-    <div className="star-shell">
-      <header className="star-top">
-        <ProjectShelf path={path} change={setPath} />
-        {ready && path ? (
-          <Session key={path} root={path} change={setPath} />
-        ) : (
-          <span className="ml-2 text-sm font-semibold text-muted-foreground">星笺工作区</span>
-        )}
-      </header>
-      {ready && !path && (
-        <div className="star-empty">
-          <div className="star-empty-card">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent shadow-sm">
-              <svg aria-hidden="true" width="38" height="36" viewBox="0 0 32 30">
-                <path fill="#2563eb" d="M1 11 31 1 23 27 15 18 8 24 9 15Z" />
-                <path fill="#1d4ed8" d="m9 15 22-14-16 17-7 6Z" />
-                <path fill="#f59e0b" d="m19 9 2 5 5 1-5 2-2 5-2-5-5-2 5-1Z" />
-              </svg>
-            </div>
-            <h1>从游戏目录打开工程</h1>
-            <p>
-              选择包含 <code>data/MapInfos.json</code> 与 <code>js/</code> 的 RPG Maker 工程根目录，快速检索
-              <code>$hypmod</code> 变量读写与事件指令。
-            </p>
-            <button onClick={() => document.querySelector<HTMLButtonElement>(".book-name")?.click()}>
-              <FolderOpen size={17} />
-              添加或选择工程
-            </button>
-          </div>
-        </div>
+    <div className="stage">
+      {ready && path ? (
+        <Session key={path} root={path} change={setPath} />
+      ) : (
+        <Lobby path={path} change={setPath} ready={ready} />
       )}
     </div>
+  );
+}
+
+function Seal() {
+  return (
+    <div className="stage-seal" title="夜牒 — RPG Script Tool" aria-hidden="true">
+      夜牒
+    </div>
+  );
+}
+
+function Lobby({
+  path,
+  change,
+  ready,
+}: {
+  path: string;
+  change: (p: string) => void;
+  ready: boolean;
+}) {
+  return (
+    <>
+      <aside className="stage-rail">
+        <Seal />
+      </aside>
+      <header className="stage-mast">
+        <ProjectShelf path={path} change={change} />
+        <span className="stage-wordmark">夜牒</span>
+      </header>
+      {ready && !path && (
+        <main className="stage-poster">
+          <p className="stage-kicker">RPG Maker · $hypmod</p>
+          <h1>
+            把散落的剧本
+            <em>收回灯下</em>
+          </h1>
+          <p className="stage-lead">
+            打开含有 <code>data/MapInfos.json</code> 与 <code>js/</code> 的工程根目录，顺着变量读写找到事件页，再改指令。
+          </p>
+          <button type="button" onClick={() => document.querySelector<HTMLButtonElement>(".book-name")?.click()}>
+            <FolderOpen size={17} />
+            打开工程
+          </button>
+          <ol className="stage-steps">
+            <li>
+              <b>01</b>
+              选工程
+            </li>
+            <li>
+              <b>02</b>
+              翻事件
+            </li>
+            <li>
+              <b>03</b>
+              追变量
+            </li>
+          </ol>
+        </main>
+      )}
+    </>
   );
 }
 
@@ -411,39 +461,103 @@ function Session({ root, change }: { root: string; change: (p: string) => void }
 
   return (
     <>
-      <nav aria-label="工作区">
-        {tabs.map((t) => {
-          const Icon = tabIcons[t];
-          return (
-            <button
-              key={t}
-              type="button"
-              aria-current={tab === t ? "page" : undefined}
-              onClick={() => {
-                show(t);
-                if (t === "关系图谱") choose("");
-              }}
+      <aside className="stage-rail">
+        <Seal />
+        <nav aria-label="工作区">
+          {tabs.map((t) => {
+            const Icon = tabIcons[t];
+            const active = tab === t;
+            return (
+              <motion.button
+                key={t}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                title={t}
+                whileTap={{ scale: 0.94 }}
+                onClick={() => {
+                  show(t);
+                  if (t === "关系图谱") choose("");
+                }}
+              >
+                {active && (
+                  <>
+                    <motion.span
+                      layoutId="rail-active-bg"
+                      className="stage-rail-pill"
+                      transition={SPRING_INDICATOR}
+                      aria-hidden="true"
+                    />
+                    <motion.span
+                      layoutId="rail-active-bar"
+                      className="stage-rail-bar"
+                      transition={SPRING_INDICATOR}
+                      aria-hidden="true"
+                    />
+                  </>
+                )}
+                <Icon size={16} aria-hidden className="relative z-10" />
+                <span className="relative z-10">{tabShort[t]}</span>
+              </motion.button>
+            );
+          })}
+        </nav>
+        <motion.button
+          type="button"
+          className="stage-theme"
+          title={isDark ? "切换浅色模式" : "切换深色模式"}
+          whileTap={{ scale: 0.92 }}
+          onClick={toggle}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={isDark ? "sun" : "moon"}
+              initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+              transition={{ duration: 0.16 }}
+              className="inline-flex items-center justify-center"
             >
-              <Icon size={15} aria-hidden />
-              <span>{t}</span>
-            </button>
-          );
-        })}
-      </nav>
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </motion.span>
+          </AnimatePresence>
+          <span>{isDark ? "昼" : "夜"}</span>
+        </motion.button>
+      </aside>
 
-      <div className="star-top-actions">
-        <ScanInfo />
-        <button type="button" className="star-search-btn" title="全局搜索 (Ctrl+P)" onClick={find}>
-          <Search size={14} />
-          <span className="hidden lg:inline">搜索</span>
-          <kbd>Ctrl P</kbd>
-        </button>
-        <button type="button" className="star-icon-btn" title={isDark ? "切换浅色模式" : "切换深色模式"} onClick={toggle}>
-          {isDark ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-      </div>
+      <header className="stage-mast">
+        <ProjectShelf path={root} change={change} />
+        <span className="stage-mast-sep" aria-hidden="true">/</span>
+        <div className="stage-mast-title">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.strong
+              key={tab}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14 }}
+            >
+              {tab}
+            </motion.strong>
+          </AnimatePresence>
+        </div>
+        <div className="stage-mast-actions">
+          <ScanInfo />
+          <button type="button" className="stage-search" title="全局搜索 (Ctrl+P)" onClick={find}>
+            <Search size={14} />
+            <span>搜索地图、事件、对白或变量…</span>
+            <kbd>Ctrl P</kbd>
+          </button>
+        </div>
+      </header>
 
-      <div className="star-body">
+      <div className="stage-body">
+        <motion.div
+          key={tab}
+          className="stage-view"
+          initial={{ opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={VIEW_TRANSITION}
+        >
         {tab === "事件编辑" && (
           <EventBook
             root={root}
@@ -495,20 +609,31 @@ function Session({ root, change }: { root: string; change: (p: string) => void }
               </div>
 
               <div className="book-switch" style={{ marginLeft: 0 }}>
-                {scopes.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={!kind && scope === s}
-                    onClick={() => {
-                      setKind("");
-                      setScope(s);
-                      if (s === "全部") setSource("");
-                    }}
-                  >
-                    {s}
-                  </button>
-                ))}
+                {scopes.map((s) => {
+                  const active = !kind && scope === s;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setKind("");
+                        setScope(s);
+                        if (s === "全部") setSource("");
+                      }}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="var-scope-pill"
+                          className="switch-active-pill"
+                          transition={SPRING_INDICATOR}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{s}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <Select
@@ -548,14 +673,24 @@ function Session({ root, change }: { root: string; change: (p: string) => void }
             <div className="var-split">
               <section className="var-list-pane" aria-label="变量列表">
                 <div className="var-list-scroll">
-                  {filtered.map((v) => (
+                  {filtered.map((v) => {
+                    const active = v.name === focus;
+                    return (
                     <button
                       key={v.name}
                       type="button"
                       className="var-item-btn"
-                      aria-expanded={v.name === focus}
+                      aria-expanded={active}
                       onClick={() => choose(v.name)}
                     >
+                      {active && (
+                        <motion.span
+                          layoutId="var-active-bar"
+                          className="active-left-bar"
+                          transition={SPRING_INDICATOR}
+                          aria-hidden="true"
+                        />
+                      )}
                       <div className="var-item-top">
                         <strong>{v.name}</strong>
                         <span className="var-count-pill">{v.callCount}</span>
@@ -566,7 +701,8 @@ function Session({ root, change }: { root: string; change: (p: string) => void }
                         <span>读取 {v.getCount || 0}</span>
                       </div>
                     </button>
-                  ))}
+                    );
+                  })}
 
                   {filtering && !hits ? (
                     <div className="book-empty-msg">
@@ -593,7 +729,13 @@ function Session({ root, change }: { root: string; change: (p: string) => void }
 
               <section className="var-detail-pane" aria-label="变量引用详情">
                 {focusedVar ? (
-                  <>
+                  <motion.div
+                    key={focusedVar.name}
+                    className="flex min-h-0 flex-1 flex-col"
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={CONTENT_TRANSITION}
+                  >
                     <div className="var-detail-head">
                       <div className="min-w-0">
                         <h2 className="truncate text-base font-bold text-foreground">{focusedVar.name}</h2>
@@ -695,7 +837,7 @@ function Session({ root, change }: { root: string; change: (p: string) => void }
                         );
                       })}
                     </div>
-                  </>
+                  </motion.div>
                 ) : (
                   <div className="book-empty-msg">
                     <BookOpen size={28} className="text-muted-foreground/50" />
@@ -726,6 +868,7 @@ function Session({ root, change }: { root: string; change: (p: string) => void }
           />
         )}
         {tab === "工程概览" && <Dashboard onProject={change} />}
+        </motion.div>
         {selected && (
           <VariableDialog
             open

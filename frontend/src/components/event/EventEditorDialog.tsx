@@ -938,7 +938,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
 
               {/* 右：可读预览（可隐藏） */}
               {previewOpen && (
-                <aside className="flex min-h-0 flex-col bg-[#0f1419]">
+                <aside className="flex min-h-0 flex-col bg-[#14110e]">
                   <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
                     <ListTree className="h-3.5 w-3.5 text-emerald-400" />
                     <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

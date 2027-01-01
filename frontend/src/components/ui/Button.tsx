@@ -6,7 +6,7 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   default:
-    "bg-gradient-to-r from-indigo-500 to-violet-500 text-white hover:from-indigo-600 hover:to-violet-600 shadow-sm shadow-indigo-500/20 active:scale-[0.98]",
+    "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm shadow-primary/25 active:scale-[0.98]",
   secondary:
     "bg-secondary text-secondary-foreground hover:bg-secondary-hover active:scale-[0.98]",
   outline:

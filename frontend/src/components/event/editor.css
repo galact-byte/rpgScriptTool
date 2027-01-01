@@ -144,7 +144,7 @@
   font-weight: 600;
 }
 .dark .book-editor [data-command-line] button > span:nth-child(3):not(:last-child) {
-  color: #60a5fa;
+  color: #f0b089;
 }
 .event-tabs button[title="删除当前页"]:hover:not(:disabled) {
   color: var(--destructive);

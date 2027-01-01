@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  CONTENT_TRANSITION,
+  SPRING_INDICATOR,
+  SPRING_PANEL,
+} from '../../lib/motion';
 import {
   ChevronDown,
   ChevronRight,
@@ -117,81 +123,102 @@ export function EventBook({ root, maps, map, events, recent, select, edit, canva
 
   return (
     <main className="studio-layout">
-      {sidebarOpen && (
-        <aside className="studio-sidebar" aria-label="地图与事件导航">
-          <div className="studio-sidebar-head">
-            <div className="studio-sidebar-label">
-              <span>当前地图</span>
-              <span>{maps.length} 张</span>
-            </div>
-            <Select
-              className="h-9 font-semibold"
-              aria-label="切换地图"
-              searchable
-              searchPlaceholder="搜索地图名称或编号…"
-              value={String(map)}
-              onChange={(e) => {
-                setSidebarFilter('');
-                select(Number(e.target.value));
-              }}
-            >
-              {maps.map((m) => (
-                <option key={m.id} value={m.id}>
-                  #{String(m.id).padStart(3, '0')} {m.name || '未命名地图'}
-                </option>
-              ))}
-            </Select>
-            <div className="studio-search-box">
-              <Search size={14} />
-              <input
-                placeholder={`筛选事件 (${events.length})…`}
-                value={sidebarFilter}
-                onChange={(e) => setSidebarFilter(e.target.value)}
-              />
-              {sidebarFilter && (
-                <button
-                  type="button"
-                  className="text-muted-foreground hover:text-foreground"
-                  aria-label="清空筛选"
-                  onClick={() => setSidebarFilter('')}
+      <AnimatePresence initial={false}>
+        {sidebarOpen && (
+          <motion.aside
+            key="studio-sidebar"
+            className="studio-sidebar"
+            aria-label="地图与事件导航"
+            initial={{ width: 0, opacity: 0, marginRight: -12 }}
+            animate={{ width: 260, opacity: 1, marginRight: 0 }}
+            exit={{ width: 0, opacity: 0, marginRight: -12 }}
+            transition={SPRING_PANEL}
+          >
+            <div className="flex h-full w-[260px] min-h-0 flex-col">
+              <div className="studio-sidebar-head">
+                <div className="studio-sidebar-label">
+                  <span>当前地图</span>
+                  <span>{maps.length} 张</span>
+                </div>
+                <Select
+                  className="h-9 font-semibold"
+                  aria-label="切换地图"
+                  searchable
+                  searchPlaceholder="搜索地图名称或编号…"
+                  value={String(map)}
+                  onChange={(e) => {
+                    setSidebarFilter('');
+                    select(Number(e.target.value));
+                  }}
                 >
-                  <X size={13} />
-                </button>
-              )}
+                  {maps.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      #{String(m.id).padStart(3, '0')} {m.name || '未命名地图'}
+                    </option>
+                  ))}
+                </Select>
+                <div className="studio-search-box">
+                  <Search size={14} />
+                  <input
+                    placeholder={`筛选事件 (${events.length})…`}
+                    value={sidebarFilter}
+                    onChange={(e) => setSidebarFilter(e.target.value)}
+                  />
+                  {sidebarFilter && (
+                    <button
+                      type="button"
+                      className="text-muted-foreground hover:text-foreground"
+                      aria-label="清空筛选"
+                      onClick={() => setSidebarFilter('')}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="studio-event-list">
+                {sidebarEvents.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-muted-foreground">
+                    {events.length ? '无匹配事件' : '当前地图暂无事件'}
+                  </p>
+                ) : (
+                  sidebarEvents.map((e) => {
+                    const draft = hasDraft(root, map, e.eventId);
+                    const active = e.eventId === id;
+                    return (
+                      <button
+                        key={e.eventId}
+                        type="button"
+                        className="studio-event-item"
+                        aria-current={active ? 'true' : undefined}
+                        onClick={() => select(map, e.eventId)}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="event-active-bar"
+                            className="active-left-bar"
+                            transition={SPRING_INDICATOR}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="studio-event-id">#{String(e.eventId).padStart(2, '0')}</span>
+                        <span className="studio-event-name">{e.name || '未命名事件'}</span>
+                        {draft ? (
+                          <span className="studio-draft-dot" title="有已暂存的修改" />
+                        ) : (
+                          <span className="studio-event-meta">
+                            {e.x},{e.y}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
             </div>
-          </div>
-          <div className="studio-event-list">
-            {sidebarEvents.length === 0 ? (
-              <p className="py-8 text-center text-xs text-muted-foreground">
-                {events.length ? '无匹配事件' : '当前地图暂无事件'}
-              </p>
-            ) : (
-              sidebarEvents.map((e) => {
-                const draft = hasDraft(root, map, e.eventId);
-                return (
-                  <button
-                    key={e.eventId}
-                    type="button"
-                    className="studio-event-item"
-                    aria-current={e.eventId === id ? 'true' : undefined}
-                    onClick={() => select(map, e.eventId)}
-                  >
-                    <span className="studio-event-id">#{String(e.eventId).padStart(2, '0')}</span>
-                    <span className="studio-event-name">{e.name || '未命名事件'}</span>
-                    {draft ? (
-                      <span className="studio-draft-dot" title="有已暂存的修改" />
-                    ) : (
-                      <span className="studio-event-meta">
-                        {e.x},{e.y}
-                      </span>
-                    )}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </aside>
-      )}
+          </motion.aside>
+        )}
+      </AnimatePresence>
 
       <section className="book-sheet">
         <header className="book-sheet-header">
@@ -282,40 +309,68 @@ export function EventBook({ root, maps, map, events, recent, select, edit, canva
           </span>
 
           <div className="book-switch" role="group" aria-label="显示模式">
-            {['易读', '原文'].map((s, i) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={raw === !!i}
-                onClick={() => setRaw(!!i)}
-              >
-                {s}
-              </button>
-            ))}
+            {['易读', '原文'].map((s, i) => {
+              const active = raw === !!i;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setRaw(!!i)}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="raw-mode-pill"
+                      className="switch-active-pill"
+                      transition={SPRING_INDICATOR}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{s}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {(detail?.pages?.length ?? 0) > 1 && (
           <div className="book-pages">
-            {detail!.pages!.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-pressed={page === i}
-                onClick={() => {
-                  setPage(i);
-                  setLine(0);
-                  search('');
-                  if (disk) rememberPreview(root, disk, i, 0);
-                }}
-              >
-                第 {i + 1} 页
-              </button>
-            ))}
+            {detail!.pages!.map((_, i) => {
+              const active = page === i;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setPage(i);
+                    setLine(0);
+                    search('');
+                    if (disk) rememberPreview(root, disk, i, 0);
+                  }}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="event-page-pill"
+                      className="page-active-pill"
+                      transition={SPRING_INDICATOR}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">第 {i + 1} 页</span>
+                </button>
+              );
+            })}
           </div>
         )}
 
-        <div className="book-lines" key={`${map}:${id}:${page}`}>
+        <motion.div
+          className="book-lines"
+          key={`${map}:${id}:${page}`}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={CONTENT_TRANSITION}
+        >
           {error ? (
             <div className="book-empty-msg" role="alert">
               <p className="text-destructive">{error}</p>
@@ -340,13 +395,23 @@ export function EventBook({ root, maps, map, events, recent, select, edit, canva
             )
           )}
 
-          {rows.map(({ i, c, label, text }) => (
+          {rows.map(({ i, c, label, text }) => {
+            const active = current?.i === i;
+            return (
             <div
               key={i}
               data-preview-line={i}
               className="book-line"
-              aria-current={current?.i === i}
+              aria-current={active}
             >
+              {active && (
+                <motion.span
+                  layoutId="command-active-bar"
+                  className="active-left-bar"
+                  transition={SPRING_INDICATOR}
+                  aria-hidden="true"
+                />
+              )}
               <button
                 type="button"
                 className="book-command"
@@ -374,25 +439,43 @@ export function EventBook({ root, maps, map, events, recent, select, edit, canva
                 </b>
                 <span>{text}</span>
               </button>
-              {current?.i === i && (
-                <button
-                  type="button"
-                  className="book-edit"
-                  onClick={() => disk && edit(disk, page, i, c.code !== 505)}
-                >
-                  编辑
-                </button>
-              )}
+              <AnimatePresence>
+                {active && (
+                  <motion.button
+                    type="button"
+                    className="book-edit"
+                    initial={{ opacity: 0, scale: 0.92, x: 4 }}
+                    animate={{ opacity: 1, scale: 1, x: 0 }}
+                    exit={{ opacity: 0, scale: 0.92, x: 4 }}
+                    transition={{ duration: 0.12 }}
+                    onClick={() => disk && edit(disk, page, i, c.code !== 505)}
+                  >
+                    编辑
+                  </motion.button>
+                )}
+              </AnimatePresence>
             </div>
-          ))}
-        </div>
+            );
+          })}
+        </motion.div>
 
         {current && (
           <footer>
             <Code size={15} className="text-primary shrink-0" />
-            <span className="font-mono text-xs font-semibold">第 {current.i + 1} 行</span>
-            <code title={current.source}>{current.source}</code>
-            <small className="hidden sm:inline">双击或 Enter 编辑</small>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`${current.i}:${current.source}`}
+                className="flex min-w-0 flex-1 items-center gap-2.5"
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -3 }}
+                transition={{ duration: 0.1 }}
+              >
+                <span className="font-mono text-xs font-semibold shrink-0">第 {current.i + 1} 行</span>
+                <code title={current.source}>{current.source}</code>
+              </motion.div>
+            </AnimatePresence>
+            <small className="hidden sm:inline shrink-0">双击或 Enter 编辑</small>
           </footer>
         )}
       </section>

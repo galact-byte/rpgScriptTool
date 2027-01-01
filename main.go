@@ -53,12 +53,12 @@ func main() {
 	state.SetWails(app)
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "RPG Script Tool — 星笺工作区",
+		Title:            "夜牒 — RPG Script Tool",
 		Width:            1280,
 		Height:           800,
 		MinWidth:         960,
 		MinHeight:        640,
-		BackgroundColour: application.NewRGB(248, 250, 252),
+		BackgroundColour: application.NewRGB(246, 245, 242),
 		URL:              "/",
 	})
 
