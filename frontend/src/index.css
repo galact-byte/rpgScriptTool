@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
@@ -15,14 +16,14 @@
   --card-foreground: #14171f;
   --foreground: #14171f;
   --muted: #efece5;
-  --muted-foreground: #666c7a;
+  --muted-foreground: #555b68;
   --border: #e3dfd5;
   --border-strong: #cfc9bc;
-  --input: #dcd7cb;
+  --input: #c9c2b4;
   --ring: rgba(217, 119, 6, 0.28);
 
-  --primary: #d97706;
-  --primary-hover: #b45309;
+  --primary: #a85208;
+  --primary-hover: #854106;
   --primary-foreground: #ffffff;
   --primary-soft: rgba(217, 119, 6, 0.11);
 
@@ -112,7 +113,17 @@
   --shadow-glow: 0 0 0 1px rgba(245, 165, 36, 0.35), 0 10px 28px -10px rgba(245, 165, 36, 0.3);
 }
 
+/* Compatibility aliases for the retained canvas and event editor. */
+:root, .dark {
+  --background: var(--bg);
+  --canvas-dot: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  --accent: color-mix(in srgb, var(--primary) 14%, var(--card));
+  --accent-foreground: var(--foreground);
+}
+
 @theme inline {
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-background: var(--bg);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -214,4 +225,74 @@ dialog.studio-dialog {
 dialog.studio-dialog::backdrop {
   background: var(--overlay);
   backdrop-filter: blur(6px);
+}
+
+/* Restored event canvas styling */
+.canvas-directory { width: clamp(240px, 22vw, 316px); }
+.canvas-directory[hidden] { display: none; }
+.event-canvas header button[aria-expanded=true] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+@media (max-width: 1050px) {
+  .event-canvas > header { gap: 4px; }
+  .event-canvas > header button { padding-inline: 8px; }
+}
+.react-flow {
+  --xy-background-color: var(--bg);
+  --xy-background-pattern-color: var(--canvas-dot);
+  background: var(--bg) !important;
+}
+.react-flow__controls {
+  box-shadow: var(--shadow-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+}
+.react-flow__controls-button {
+  background: var(--card) !important;
+  border-bottom: 1px solid var(--border) !important;
+  fill: var(--foreground) !important;
+}
+.react-flow__controls-button:hover { background: var(--muted) !important; }
+.react-flow__minimap {
+  background: var(--card) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+}
+.react-flow__minimap-node-group { fill: color-mix(in srgb, var(--primary) 18%, var(--card)); }
+.react-flow__minimap-node-event { fill: var(--primary); }
+.react-flow__attribution { display: none; }
+@keyframes flow-dash { to { stroke-dashoffset: -32; } }
+.flow-dash { animation: flow-dash 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .flow-dash { animation: none; }
+}
+
+/* Improve legibility of subtle secondary text on warm light surfaces. */
+html:not(.dark) [data-preview-line] > button > span:first-child {
+  color: var(--muted-foreground);
+}
+html:not(.dark) .star-graph line {
+  stroke: color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+}
+html:not(.dark) .star-graph [data-node].source circle {
+  fill: #0284c7;
+}
+html:not(.dark) .star-legend i.dot-src {
+  background: #0284c7;
+}
+
+/* Custom canvas groups provide their own border, background, and title. */
+.react-flow__node-group {
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+.react-flow__node-group.selectable.selected {
+  box-shadow: 0 0 0 2px var(--ring);
 }
