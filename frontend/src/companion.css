@@ -1,0 +1,149 @@
+/* 工作区以原型的 52px 顶栏和单层工作纸为布局基准。 */
+.star-shell{--bar:52px;display:grid;grid-template-rows:var(--bar) minmax(0,1fr);height:100%;font:14px/1.55 'PingFang SC','Microsoft YaHei UI','Noto Sans CJK SC',sans-serif;color:var(--foreground);background:var(--background)}
+.star-body{position:relative;overflow:auto;min-width:0}
+.star-shell .star-top{display:flex;align-items:center;padding-inline:16px;gap:6px;min-width:0;background:var(--card);border-bottom:1px solid var(--border)}
+.star-top>nav{display:flex;align-items:stretch;height:100%}
+.star-top>button,.star-top>nav button{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap}
+.star-top>nav button{border-bottom:2px solid transparent;padding-top:2px}
+.star-top>nav button[aria-current]{border-color:var(--primary);background:transparent;color:var(--primary)}
+.star-top>.book-name{min-width:0;font-weight:700;justify-content:flex-start}
+.command-actions{padding:5px;background:var(--card);border:1px solid var(--border);border-radius:7px;box-shadow:0 6px 24px #13293f22}
+.command-actions button{display:flex;align-items:center;gap:10px;min-height:34px;width:100%;padding-inline:12px}
+.command-actions button:hover{background:var(--accent);color:var(--accent-foreground)}
+.star-top .visit-nav{order:-1;gap:0}
+.star-top .visit-nav button{width:30px;height:36px;display:grid;place-items:center}
+.companion-logo{display:flex;align-items:center;gap:7px;font-size:17px;letter-spacing:2px;white-space:nowrap;margin-right:6px}
+.companion-logo svg{color:var(--primary)}
+:root.dark{--primary:#83c6e6;--primary-foreground:#102637;--accent:#19394d;--accent-foreground:#c4eaff}
+.star-shell .star-dialog,.companion-dialog,.event-compare{border:1px solid var(--border);border-radius:10px;box-shadow:0 14px 48px #13293f25;color:var(--foreground);background:var(--card)}
+.companion-dialog>div:first-child{background:var(--muted);padding:13px 20px}
+.companion-dialog :is(input:not([type=checkbox]),textarea,select){border-radius:5px;box-shadow:none;background-color:var(--background);color:var(--foreground)}
+.companion-dialog button,.book-editor button{border-radius:5px;box-shadow:none}
+.companion-dialog .book-editor [data-command-line]{font-size:var(--reader-size);line-height:var(--reader-leading)}
+.star-dialog[aria-label='全局搜索']{margin:64px auto auto;width:min(720px,92vw);max-height:calc(100vh - 90px)}
+.search-filters{display:flex;gap:10px;align-items:center;margin-block:8px}
+.search-filters button[aria-pressed=true]{background:transparent;border-bottom:2px solid var(--primary)}
+.star-dialog[aria-label='全局搜索'] .star-row{align-items:flex-start;overflow-wrap:anywhere}
+.star-dialog[aria-label='全局搜索'] .star-row span{white-space:normal}
+.search-filters:last-child::after{content:'没有匹配结果';color:var(--muted-foreground)}
+.star-shell .star-top>.book-name{max-width:25vw;padding:0 3px;font-size:13px}
+.star-top button.scan-now,.star-top button[title^='搜索']{min-height:34px;border:1px solid var(--border);border-radius:6px;white-space:nowrap;padding-inline:9px;color:var(--primary);background:var(--accent)}
+.star-top button[title^='搜索']{flex:1;max-width:510px;margin:auto 8px;color:var(--muted-foreground);background:var(--background);font-size:13px}
+.star-top button[title^='搜索'] span{overflow:hidden;text-overflow:ellipsis;text-align:left;flex:1}
+.star-top>nav{order:2;margin:0 0 0 auto;gap:1px}
+.star-top>nav button{padding-inline:clamp(9px,1vw,19px);border-bottom-width:2px;font-weight:500}
+.star-top>nav button svg{display:none}
+.star-top>nav button[aria-current]{font-weight:700}
+.star-top>nav button[aria-current]::before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+.star-top .scan-info{font-size:11px;line-height:1.35}
+.star-top>button[title='切换主题']{order:3;padding:0;min-width:34px}
+.command-location{font-size:12px;color:var(--muted-foreground);padding-bottom:10px;border-bottom:1px solid var(--border)}
+.companion-dialog:has(>.resource-picker){max-width:580px}
+.resource-list{max-height:48vh;overflow:auto;font-size:14px}
+.resource-list>button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:12px;text-align:left;overflow-wrap:anywhere}
+.resource-list>button:is(:hover,[aria-pressed=true]){background:var(--accent);color:var(--primary)}
+.resource-list>button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.resource-list small,.resource-list [role=status]{color:var(--muted-foreground)}
+.resource-list [role=status]{text-align:center;padding:24px 0}
+.resource-list [role=status] button{color:var(--primary);text-decoration:underline}
+.companion-dialog:has(>.compact-form){max-width:510px}
+.companion-dialog:has(>.parameter-form){max-width:680px}
+.companion-dialog:has(>.text-form){max-width:760px}
+.companion-dialog:has(>.route-form){max-width:920px}
+.complex-command>.command-location{margin-bottom:14px}
+.complex-command>div.grid{gap:16px}
+.complex-command label{font-size:13px;color:var(--muted-foreground)}
+.complex-command label>:is(select,input):not([type=checkbox]){display:block;margin-top:4px;color:var(--foreground);min-width:0}
+.complex-command label:has(input[type=checkbox]){display:flex;align-items:center;gap:6px}
+.star-shell button.clear-filter{color:var(--primary);padding:5px 9px;min-height:32px;background:var(--accent);border-radius:5px;font-size:13px;white-space:nowrap}
+.command-actions button:disabled{opacity:.5;cursor:not-allowed}
+.branch-board select{display:block;width:min(100%,420px);padding:7px 10px;margin:12px 0 16px;background:var(--card);border:1px solid var(--border);border-radius:6px}
+.command-diff{margin:10px 0;padding:10px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.command-diff p{padding:6px 10px;margin-top:4px;border-left:2px solid var(--border);white-space:pre-wrap}
+.command-diff p+p{background:var(--accent);border-color:var(--primary)}
+.command-diff details{font-size:12px;color:var(--muted-foreground);margin-top:8px}
+.command-actions button.text-destructive:enabled:hover{color:var(--destructive)}
+.star-body .journey,.star-body .journey-loading{background:var(--background);padding:16px;gap:16px}
+.star-body .journey-left,.star-body .journey article{background:var(--card);border:1px solid var(--border);border-radius:9px;box-shadow:none;padding:14px}
+.journey .journey-events button{border-radius:0;border-left:3px solid transparent}
+.journey .journey-events button[aria-pressed=true]{border-color:var(--primary)}
+.star-body .journey article{font-size:var(--reader-size);line-height:var(--reader-leading)}
+.book-desk .book-path button.path-name:first-child{font-size:13px;background:var(--accent);color:var(--primary);border-radius:6px}
+.book-desk .book-controls{background:var(--card);flex-wrap:wrap}
+.book-desk .event-reader{flex:0 1 auto;max-height:calc(100% - 95px);padding:11px 15px}
+.event-reader .book-lines{flex:0 1 auto;min-height:68px}
+.event-reader footer{background:transparent;min-height:32px;border-top:1px solid var(--border);border-bottom:none;overflow:auto;white-space:normal;align-items:baseline}
+.event-reader footer details{flex:1;min-width:0}
+.event-reader footer details code{white-space:pre-wrap;overflow-wrap:anywhere}
+.event-reader summary{cursor:pointer}
+.event-reader .book-controls strong{font-size:14px;white-space:nowrap}
+.star-body .journey article .inspect-commands{background:var(--primary);color:var(--primary-foreground);padding-inline:14px;margin-left:auto}
+.project-stamp{position:relative;background-position:center;background-size:cover}
+.project-stamp canvas{width:100%;height:100%;object-fit:contain;background:#141e29}
+.project-stamp .terrain-warning,.project-stamp canvas:not([data-ready=yes]),.project-stamp canvas[data-ready=yes]~.cover-name{display:none}
+.project-stamp .cover-name{max-width:100%;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.book-desk .book-controls :is(button,select,label),.book-path button{min-height:35px;height:35px;font-size:13px}
+.book-desk .book-line .book-command{font-size:var(--reader-size);line-height:var(--reader-leading)}
+.book-desk .book-switch button[aria-pressed=true],.star-shell .field-guide .book-switch button[aria-pressed=true]{color:var(--primary);border-bottom:2px solid currentColor;border-radius:0;background:transparent}
+.variable-atlas .book-sheet{width:100%;margin:0;border:none;border-radius:0;background:transparent}
+.variable-atlas .book-controls{justify-content:flex-end}
+.variable-atlas .book-switch{margin:0}
+.atlas-pages{display:grid;grid-template-columns:clamp(245px,24vw,370px) 1fr;min-height:0;flex:1;gap:20px;padding-right:20px}
+.atlas-pages .book-vars{background:var(--card);border-right:1px solid var(--border)}
+.atlas-pages .star-row{display:flex;flex-direction:column;align-items:flex-start;padding:14px;gap:5px;height:auto;border-left:3px solid transparent}
+.atlas-pages .star-row[aria-expanded=true]{border-left-color:var(--primary)}
+.atlas-pages .star-row span{font-size:12px;white-space:normal}
+.atlas-pages .star-row svg{display:none}
+.atlas-pages .variable-detail{min-width:0;background:var(--card);margin:20px 0;overflow:auto;padding:24px;border:1px solid var(--border);border-radius:9px}
+.variable-detail h2{font-size:23px;font-weight:700;overflow-wrap:anywhere}
+.reference-summary{display:grid;grid-template-columns:repeat(3,1fr);margin-block:24px;gap:18px}
+.reference-summary span{display:grid;gap:6px;border-left:2px solid var(--border);padding-left:14px;color:var(--muted-foreground)}
+.reference-summary b{font-size:16px;color:var(--foreground)}
+.variable-detail section{margin-top:22px}.variable-detail h3{font-weight:700;color:var(--primary);padding-bottom:10px}
+.variable-detail section button{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--border);overflow-wrap:anywhere;margin:0}
+.variable-detail section code{font-size:12px;color:var(--muted-foreground)}
+.star-shell .connection-chart{--side:clamp(260px,24vw,390px);background:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:32px 32px}
+.connection-chart>svg{width:calc(100% - var(--side));top:58px;height:calc(100% - 58px)}
+.connection-chart .star-tools,.layout-views>header.book-switch{width:100%;position:relative;inset:auto;display:flex;align-items:center;padding:0 16px;gap:9px;min-height:54px;margin:0;background:var(--card);border-bottom:1px solid var(--border);overflow:auto;white-space:nowrap;z-index:2}
+.connection-chart h1,.layout-views h1{font-size:17px;font-weight:700;margin-right:auto}
+.connection-chart rect{fill:var(--card);stroke:var(--primary);stroke-width:1.5}
+.connection-chart .source rect{stroke:#b84b65}
+.connection-chart .relation-panel{top:56px;right:0;bottom:0;width:var(--side);max-height:none;border-left:1px solid var(--border);border-radius:0;box-shadow:none}
+.connection-chart:has(.relation-panel) .graph-inspector{visibility:hidden}
+.connection-chart [data-node]:hover rect{fill:var(--accent);stroke-width:2.5}
+.connection-chart text:last-child{font-size:11px;fill:var(--muted-foreground)}
+.graph-inspector{position:absolute;right:0;top:54px;bottom:0;width:var(--side);padding:20px;background:var(--card);border-left:1px solid var(--border);overflow:auto;overflow-wrap:anywhere}
+.graph-inspector h2{font-weight:700;font-size:18px;margin:6px 0}
+.graph-inspector p,.graph-inspector small{display:block;color:var(--muted-foreground);font-size:12px}
+.graph-inspector h3{font-weight:650;margin:20px 0 6px}
+.graph-inspector button{width:100%;text-align:left;border-top:1px solid var(--border);padding:9px 0;cursor:pointer}
+.graph-inspector button:hover{background:var(--accent);color:var(--primary)}
+.graph-inspector .primary-link{background:var(--primary);color:var(--primary-foreground);text-align:center;border-radius:5px;margin-top:15px}
+.layout-views>header button{padding:8px 12px;border-radius:5px}
+.layout-views>.journey{grid-template-columns:minmax(0,1fr) clamp(270px,25vw,375px);padding:0;gap:0}
+.layout-views .journey-left{background:transparent;border:0}
+.layout-views .journey .journey-events{flex:1;width:100%}
+.canvas-selected{position:absolute;bottom:110%;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--card);color:var(--foreground);border:1px solid var(--primary);border-radius:5px;padding:6px 10px;pointer-events:none;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.coordinate-info{margin-block:12px;padding-block:12px;border-block:1px solid var(--border)}
+.event-sprite{display:inline-block;width:32px;height:32px;flex:none;image-rendering:pixelated;vertical-align:middle;margin-right:6px}
+.script-outline{margin:18px;background:var(--background);padding:12px;border-radius:7px}
+.script-outline summary{font-weight:600;cursor:pointer}
+.script-outline>div{max-height:25vh;overflow:auto;margin-top:8px}
+.script-outline button{display:flex;align-items:center;width:100%;gap:12px;text-align:left;overflow-wrap:anywhere;border-left:2px solid var(--primary)}
+.script-outline small{white-space:nowrap}
+.layout-views .journey article{border-radius:0}
+.star-body .project-overview>header{padding:24px 18px 0;background:transparent;border:none}
+.project-banner,.star-body .project-overview .overview-sheet{width:min(100%,1100px);margin:auto}
+.project-banner{display:flex;align-items:center;gap:14px;background:var(--card);padding:22px;border-left:4px solid var(--primary);border-radius:9px}
+.project-banner h1{font-size:21px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
+.project-banner small{color:var(--muted-foreground)}
+.project-stamp{width:148px;height:84px;background:linear-gradient(135deg,var(--accent),var(--muted));border-radius:6px;display:grid;place-items:center;overflow:hidden;text-align:center;color:var(--primary);font-weight:700;overflow-wrap:anywhere}
+.overview-sheet .field-guide{background:transparent;padding:0}
+.field-guide .book-switch{margin:0;gap:14px}
+.field-guide>header{border-bottom:1px solid var(--border);margin-bottom:22px}
+.overview-sheet details,.field-guide>div{background:var(--card);padding:18px;border-radius:8px}
+.overview-sheet summary{cursor:pointer}
+.reader-preferences label{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);padding:10px 0}
+.reader-preferences label button:first-child{margin-left:auto}
+@media(max-width:1150px){.star-shell .star-top{padding-inline:8px;gap:3px}.star-top .visit-nav button{width:24px}.star-top button[title^='搜索']{margin:0 3px}.project-stamp{width:105px}.star-shell .star-top>.book-name{max-width:21vw}.connection-chart .star-tools{gap:4px}.connection-chart .star-tools button{padding-inline:6px}}
+@media(max-width:860px){.star-top button[title^='搜索'] span{display:none}.star-top>button[title^='搜索']{flex:none}.star-top>nav button{min-width:38px}.project-banner{flex-wrap:wrap}.atlas-pages{grid-template-columns:210px 1fr;gap:8px;padding-right:8px}}

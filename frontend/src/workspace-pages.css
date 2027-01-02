@@ -16,11 +16,7 @@
 .event-canvas .react-flow{background:color-mix(in srgb,var(--background),#83bedc 7%)}
 .event-canvas .react-flow__node-event>div{border-radius:8px;box-shadow:0 3px 10px #23486410}
 body:has([role=dialog]) [data-notice=ok]{display:none}
-.complex-command>div.grid{gap:16px}
-.complex-command label{font-size:13px;color:var(--muted-foreground)}
-.complex-command label>:is(select,input){display:block;margin-top:4px;color:var(--foreground)}
-.complex-command :is(select,input){border-radius:6px;background:var(--background);min-width:0}
-[role=dialog]:has(>div>.complex-command)>div:first-child{background:color-mix(in srgb,var(--card),#85ccec 13%)}
+
 .message-fields{display:flex;flex-direction:column;gap:16px}
 .message-fields>div{grid-template-columns:2fr 1fr 1fr 1fr;gap:12px}
 .message-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted-foreground)}

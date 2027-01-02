@@ -52,9 +52,31 @@ type OLEStatus = {
   injectMode: string;
 };
 
-type DashProps = { onProject: (path: string) => void };
+import { FieldGuide } from '../components/FieldGuide';
+import {Terrain} from './Explore';
+import {picture,readScene,type Scene} from '../lib/journey';
 
-export default function Dashboard({ onProject }: DashProps) {
+export function ProjectCover({guide,fallback}:{guide:{root:string;maps:{id:number}[];atlas?:{system?:{Title1Name:string;Title2Name:string}}};fallback?:string}){
+  const [art,setArt]=useState<string[]>([]);
+  const [scene,setScene]=useState<Scene>();
+  const {root,maps,atlas}=guide;
+  const first=maps[0]?.id;
+  useEffect(()=>{
+    let live=true;
+    setArt([]);setScene(undefined);
+    Promise.all([picture(root,'titles2',atlas?.system?.Title2Name||''),picture(root,'titles1',atlas?.system?.Title1Name||'')]).then(async images=>{
+      if(!live)return;
+      if(images.some(Boolean)){setArt(images.filter(Boolean));return}
+      if(first)try{const map=await readScene(root,first);if(live&&map.width&&map.height)setScene(map)}catch{/* 标题和地图不可用时保留目录名称 */}
+    });
+    return()=>{live=false};
+  },[root,first,atlas?.system]);
+  return <span className="project-stamp" style={art.length?{backgroundImage:art.map(src=>`url(${src})`).join(',')}:undefined}>{!art.length&&<>{scene&&<Terrain root={root} m={scene}/>}<span className="cover-name">{fallback||root.split(/[\\/]/).pop()}</span></>}</span>;
+}
+
+type DashProps = { onProject: (path: string) => void; guide: Omit<Parameters<typeof FieldGuide>[0],'settings'> };
+
+export default function Dashboard({ onProject,guide }: DashProps) {
   const toast = useToast();
 
   const [dash, setDash] = useState<DashboardDTO | null>(null);
@@ -343,9 +365,11 @@ export default function Dashboard({ onProject }: DashProps) {
   return (
     <AppShell className="project-overview"
       header={
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="project-banner">
+          <ProjectCover guide={guide}/>
           <div className="mr-auto min-w-0">
-            <h1>工程概览</h1>
+            <small>当前工程</small><h1>{guide.root.split(/[\\/]/).pop()}</h1>
+            <small>{guide.maps.length} 张地图 · {guide.atlas?.links?.length??'—'} 条索引指令</small>
           </div>
           <Button variant="outline" size="sm" onClick={openProject}>
             <FolderOpen className="h-4 w-4" /> 打开项目
@@ -374,7 +398,7 @@ export default function Dashboard({ onProject }: DashProps) {
                 .catch(() => setSnapshots([]));
             }}
           >
-            <Settings className="h-4 w-4" /> 设置
+            <Settings className="h-4 w-4" /> <span id="overview-settings">设置</span>
           </Button>
         </div>
       }
@@ -402,7 +426,8 @@ export default function Dashboard({ onProject }: DashProps) {
             transition={{ duration: 0.2 }}
             className="overview-sheet mx-auto flex flex-col"
           >
-            {/* 概览行 */}
+            <FieldGuide {...guide} settings={()=>document.getElementById('overview-settings')?.click()}/>
+            <details><summary className="cursor-pointer py-3">工程统计与引用分布</summary>
             <div className="overview-stats grid">
               <Card>
                 <CardHeader>
@@ -522,8 +547,8 @@ export default function Dashboard({ onProject }: DashProps) {
               </Card>
             </div>
 
-            {/* 变量列表 */}
-            <Card>
+            </details>
+            <details><summary>变量管理</summary><Card>
               <CardHeader className="flex-wrap gap-3">
                 <CardTitle>变量管理</CardTitle>
                 <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
@@ -690,7 +715,7 @@ export default function Dashboard({ onProject }: DashProps) {
                   </div>
                 </div>
               </CardContent>
-            </Card>
+            </Card></details>
           </motion.div>
         )}
 

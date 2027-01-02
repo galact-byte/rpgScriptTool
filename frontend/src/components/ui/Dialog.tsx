@@ -55,7 +55,7 @@ export function Dialog({
             aria-modal="true"
             aria-label={title}
             className={cn(
-              "relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl",
+              "companion-dialog relative z-10 flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground",
               full
                 ? "h-[min(96vh,980px)] max-w-[96vw]"
                 : wide

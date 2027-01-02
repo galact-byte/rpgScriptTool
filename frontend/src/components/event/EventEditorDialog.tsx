@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { useEventDraft } from './useEventDraft';
 import { HypParameter, parameter } from './HypParameter';
 import { Input, Select } from "@/components/ui/Input";
+import { GameDataFields } from './GameDataFields';
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 import { EventService } from "../../../bindings/rpgScriptTool/internal/service";
@@ -61,6 +62,8 @@ type Props = {
   onClose: () => void;
   onSaved?: () => void;
 };
+
+import { createPortal } from 'react-dom';
 
 type CtxMenu = { x: number; y: number } | null;
 
@@ -134,59 +137,27 @@ function IdNameListPicker({
   }, [items, q]);
 
   return (
-    <Dialog open={open} onClose={onClose} title={title} wide>
+    <Dialog open={open} onClose={onClose} title={title} wide bodyClassName="resource-picker">
       <div className="space-y-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder="搜索 ID 或名称…"
+            placeholder="搜索编号或名称…" aria-label="搜索编号或名称"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             autoFocus
           />
         </div>
-        <div className="max-h-[55vh] overflow-auto rounded-lg border border-border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
-              <tr>
-                <th className="w-20 px-3 py-2 font-medium">ID</th>
-                <th className="px-3 py-2 font-medium">名称</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={2} className="px-3 py-8 text-center text-muted-foreground">
-                    无匹配项
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((it) => (
-                  <tr
-                    key={it.id}
-                    className={cn(
-                      "cursor-pointer border-t border-border hover:bg-accent",
-                      value === it.id && "bg-accent"
-                    )}
-                    onClick={() => {
-                      onPick(it.id);
-                      onClose();
-                    }}
-                    onDoubleClick={() => {
-                      onPick(it.id);
-                      onClose();
-                    }}
-                  >
-                    <td className="px-3 py-1.5 tabular-nums text-muted-foreground">{it.id}</td>
-                    <td className="px-3 py-1.5 font-medium text-card-foreground">
-                      {it.name || "（空）"}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div className="resource-list">
+          {filtered.map(it=>(
+            <button type="button" key={it.id} aria-pressed={value===it.id} onClick={()=>{onPick(it.id);onClose()}}>
+              <span>{it.name || '未命名'}</span><small>#{it.id}</small>
+            </button>
+          ))}
+          {!filtered.length && <div role="status">
+            {items.length ? <>没有匹配的结果。<button type="button" onClick={()=>setQ('')}>清除搜索</button></> : '当前没有可供选择的条目。'}
+          </div>}
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="outline" size="sm" onClick={onClose}>
@@ -306,6 +277,8 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
   const {draft, baseline, setDraft, pageIdx, setPageIdx, cmdIdx, setCmdIdx, begin, finish, saved, move, canUndo, canRedo, autoStatus} = useEventDraft(projectRoot, open);
   const [saving, setSaving] = useState(false);
   const confirmClose = useRef<HTMLDialogElement>(null);
+  const compare = useRef<HTMLDialogElement>(null);
+  const [comparing,setComparing]=useState(false);
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(baseline), [draft, baseline]);
   useEffect(() => {
     if (!open || !dirty) return;
@@ -333,6 +306,21 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
   const [editingCommand, stageCommand] = useState<EventCommandDTO | null>(null);
   const [tileOpen, setTileOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<CtxMenu>(null);
+  useEffect(()=>{
+    if(!ctxMenu)return;
+    const close=()=>setCtxMenu(null);
+    const escape=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
+    };
+    window.addEventListener('keydown',escape,true);
+    window.addEventListener('resize',close);
+    window.addEventListener('scroll',close,true);
+    return()=>{
+      window.removeEventListener('keydown',escape,true);
+      window.removeEventListener('resize',close);
+      window.removeEventListener('scroll',close,true);
+    };
+  },[ctxMenu]);
   const [picker, setPicker] = useState<null | {
     type: "switch" | "variable" | "item" | "map" | "common" | "weapon" | "armor" | "audio";
     field?: string;
@@ -582,6 +570,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
               <Button size="sm" variant="ghost" disabled={saving || !canUndo} onClick={() => move('past')}>撤销</Button>
               <Button size="sm" variant="ghost" disabled={saving || !canRedo} onClick={() => move('future')}>重做</Button>
               {autoStatus && <span role="status" className={autoStatus.includes('失败') ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>{autoStatus}</span>}
+              {dirty && <Button size="sm" variant="ghost" onClick={()=>{setComparing(true);compare.current?.showModal()}}>对比修改</Button>}
               {dirty && projectRoot && <Button size="sm" variant="outline" disabled={saving} title="保存在本机，重启后可继续编辑，不写入游戏" onClick={() => {
                 if (!finish(true)) return toast.push('暂存失败，请检查本机存储空间和权限。编辑内容仍在窗口中。','err');
                 onClose(); toast.push('草稿已暂存在本机');
@@ -826,6 +815,9 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
                   onContextMenu={(e) => {
                     if (mode !== "edit") return;
                     e.preventDefault();
+                    const row=(e.target as Element).closest<HTMLElement>('[data-command-line]');
+                    if(!row){setCtxMenu(null);return}
+                    setCmdIdx(Number(row.dataset.commandLine));
                     setCtxMenu({ x: e.clientX, y: e.clientY });
                   }}
                 >
@@ -844,6 +836,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
                       <li key={i} data-command-line={i} title={`指令代码 ${c.code}`}>
                         <button
                           type="button"
+                          aria-current={cmdIdx===i}
                           onClick={() => setCmdIdx(i)}
                           onKeyDown={e => {
                             if (e.key === 'Enter' && mode === 'edit' && !isEnd && !isRouteStep) {
@@ -896,10 +889,15 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
                 </ul>
 
                 {/* 右键菜单 */}
-                {ctxMenu && mode === "edit" && (
+                {ctxMenu && mode === "edit" && createPortal(
                   <div
-                    className="fixed z-[80] min-w-[160px] rounded-lg border border-border bg-card py-1 text-sm shadow-xl"
-                    style={{ left: ctxMenu.x, top: ctxMenu.y }}
+                    className="command-actions fixed z-[80] min-w-[160px] text-sm"
+                    role="group" aria-label={`第 ${cmdIdx+1} 行操作`}
+                    ref={el=>{
+                      if(!el)return;
+                      el.style.left=`${Math.max(6,Math.min(ctxMenu.x,window.innerWidth-el.offsetWidth-6))}px`;
+                      el.style.top=`${Math.max(6,Math.min(ctxMenu.y,window.innerHeight-el.offsetHeight-6))}px`;
+                    }}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -912,7 +910,8 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
                       插入事件指令…
                     </button>
                     <button
-                      className="block w-full px-3 py-1.5 text-left hover:bg-accent"
+                      disabled={!cur?.code}
+                      className="block w-full px-3 py-1.5 text-left text-destructive hover:bg-accent"
                       onClick={() => {
                         setCtxMenu(null);
                         removeCmd();
@@ -926,7 +925,7 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
                     >
                       取消
                     </button>
-                  </div>
+                  </div>,document.body
                 )}
 
                 {mode === "edit" && (
@@ -964,6 +963,31 @@ export function EventEditorDialog({ detail, open, onClose, onSaved, projectRoot 
       </Dialog>
 
       {saving && <div className="fixed inset-0 z-[200] cursor-wait" aria-label="正在保存" />}
+      <dialog ref={compare} onClose={()=>setComparing(false)} className="star-dialog event-compare" aria-label="对比修改">
+        <header>打开时的内容 → 当前草稿<button onClick={()=>compare.current?.close()}>关闭</button></header>
+        {comparing&&baseline&&<>{(['name','note','x','y'] as const).map((key,i)=>baseline[key]!==draft[key]&&<p key={key}>{['名称','备注','横坐标','纵坐标'][i]}：{baseline[key]} → {draft[key]}</p>)}
+        {Array.from({length:Math.max(baseline.pages?.length||0,draft.pages?.length||0)},(_,i)=>{
+          const before=baseline.pages?.[i],after=draft.pages?.[i];
+          if(JSON.stringify(before)===JSON.stringify(after))return null;
+          const {list:a,...oldPage}=before??{list:[]}, {list:b,...newPage}=after??{list:[]};
+          return <section key={i}><h3>第 {i+1} 页 {!before?'新增':!after?'移除':''}</h3>
+            {JSON.stringify(oldPage)!==JSON.stringify(newPage)&&<details><summary>分页属性变化</summary><pre>{JSON.stringify(oldPage,null,2)}</pre><pre>{JSON.stringify(newPage,null,2)}</pre></details>}
+            {Array.from({length:Math.max(a?.length||0,b?.length||0)},(_,j)=>{
+              const prev=JSON.stringify(a?.[j]),next=JSON.stringify(b?.[j]);
+              if(prev===next)return null;
+              const describe=(rows:typeof a)=>{
+                const c=rows?.[j];
+                if(!c)return '无此行';
+                return parameter(c)?.label || `${cmdLabel(c.code)} ${cmdPreview(c,maps,commons,sys,dataLists,rows,j)}`;
+              };
+              const from=describe(a),to=describe(b);
+              return <div className="command-diff" key={j}><strong>第 {j+1} 行</strong>
+                <p>原指令 · {from}</p><p>草稿 · {to}</p>
+                <details open={from===to}><summary>指令原文</summary><pre>{prev??'原来无此行'}</pre><pre>{next??'已移除'}</pre></details>
+              </div>;
+            })}</section>
+        })}</>}
+      </dialog>
       <dialog ref={confirmClose} aria-labelledby="close-event-title" className="m-auto w-[28rem] rounded-xl border border-border bg-background p-6 text-foreground shadow-xl backdrop:bg-black/35">
         <h2 id="close-event-title" className="text-base font-semibold">有未保存的事件修改</h2>
         <p className="my-5 break-words text-sm">是否将「{draft.name || "未命名事件"}」的修改保存到工程？</p>
@@ -1396,8 +1420,8 @@ function CommandFields({
               选开关
             </Button>
             <Select value={String(p[2] ?? 0)} onChange={(e) => setP(2, Number(e.target.value))}>
-              <option value="0">ON</option>
-              <option value="1">OFF</option>
+              <option value="0">开启</option>
+              <option value="1">关闭</option>
             </Select>
             <span className="text-muted-foreground">{named(sys?.switches, Number(p[1] ?? 1), "开关")}</span>
           </div>
@@ -1499,8 +1523,8 @@ function CommandFields({
         <label>
           操作
           <Select value={String(p[2] ?? 0)} onChange={(e) => setP(2, Number(e.target.value))}>
-            <option value="0">ON</option>
-            <option value="1">OFF</option>
+            <option value="0">开启</option>
+            <option value="1">关闭</option>
           </Select>
         </label>
         <p className="col-span-3 text-muted-foreground">{named(sys?.switches, Number(p[0] ?? 1), "开关")}</p>
@@ -1542,7 +1566,7 @@ function CommandFields({
         </label>
         {Number(p[3]) === 4 ? <label className="col-span-2">脚本表达式
           <Input value={String(p[4] ?? '')} onChange={e => setP(4,e.target.value)} />
-        </label> : (Number(p[3]) === 3 ? ['数据类型编号','参数一','参数二'] : Number(p[3]) === 2 ? ['最小值','最大值'] : [Number(p[3]) === 1 ? '变量编号' : '常数']).map((name,i) => (
+        </label> : Number(p[3]) === 3 ? <GameDataFields values={p.slice(4)} change={tail=>onChange({...cmd,parameters:[...p.slice(0,4),...tail]})}/> : (Number(p[3]) === 2 ? ['最小值','最大值'] : [Number(p[3]) === 1 ? '变量编号' : '常数']).map((name,i) => (
           <label key={name}>{name}<Input aria-label={name} type="number" value={Number(p[4+i] ?? 0)} onChange={e => setP(4+i,Number(e.target.value))}/></label>
         ))}
         <p className="col-span-2 text-muted-foreground">{named(sys?.variables, Number(p[0] ?? 1), "变量")}</p>
@@ -1561,8 +1585,8 @@ function CommandFields({
           ))}
         </Select>
         <Select value={String(p[1] ?? 0)} onChange={(e) => setP(1, Number(e.target.value))}>
-          <option value="0">ON</option>
-          <option value="1">OFF</option>
+          <option value="0">开启</option>
+          <option value="1">关闭</option>
         </Select>
       </div>
     );
@@ -2076,6 +2100,16 @@ function MoveRouteEditor({
 }
 
 /** 指令编辑弹窗：对话/注释/脚本续行合并为多行文本 */
+function hasChoiceCancel(list: {code:number; indent?:number}[], index:number) {
+  const depth=list[index].indent ?? 0;
+  for(let i=index+1;i<list.length;i++) {
+    const {code,indent=0}=list[i];
+    if(indent>depth)continue;
+    if(indent<depth || code!==402)return indent===depth && code===403;
+  }
+  return false;
+}
+
 function CommandEditorDialog({
   open,
   cmd,
@@ -2216,13 +2250,14 @@ function CommandEditorDialog({
     };
 
     return (
-      <Dialog open={open} onClose={onClose} title={title} wide footer={
+      <Dialog open={open} onClose={onClose} title={title} wide bodyClassName="text-form" footer={
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>取消</Button>
           <Button onClick={() => { if (pending) onChangeList(pending, headIdx); onClose(); }}>应用到草稿</Button>
         </div>
       }>
         <div className="message-fields">
+          <p className="command-location">第 {headIdx+1} 行 · {cmdLabel(headCode)} · 应用后仅更新草稿</p>
           {headCode === 101 && (
             <div className="grid grid-cols-2 gap-2 text-xs">
               <label>
@@ -2276,7 +2311,7 @@ function CommandEditorDialog({
     !Number.isInteger(n) || Number(n) < (i===0 || start===1 ? 1 : 0));
   const invalidRandom = cmd.code === 122 && kind === 2 && Number(min) > Number(max);
   return (
-    <Dialog open={open} onClose={onClose} title={cmdLabel(cmd.code)} wide footer={
+    <Dialog open={open} onClose={onClose} title={cmdLabel(cmd.code)} wide bodyClassName={cmd.code===205?'route-form':[117,123,230,242,246,402,505].includes(cmd.code)?'compact-form':'parameter-form'} footer={
       <div className="flex items-center justify-end gap-2">
         {(invalidTransfer || invalidRange || invalidRandom) && <span role="alert" className="mr-auto text-sm text-destructive">
           {invalidTransfer ? '编号须为正整数，坐标须为非负整数。' : invalidRange ? '编号从 1 开始，结束编号不能小于起始编号。' : '最大值不能小于最小值。'}
@@ -2314,8 +2349,9 @@ function CommandEditorDialog({
       </div>
     }>
       <div className="complex-command">
+        <p className="command-location">第 {cmdIdx+1} 行 · 应用后仅更新草稿</p>
         <CommandFields
-          hasCancelBranch={original[cmdIdx]?.parameters?.[1] === -2}
+          hasCancelBranch={cmd.code===102 && hasChoiceCancel(original,cmdIdx)}
           cmd={cmd}
           commons={commons}
           maps={maps}

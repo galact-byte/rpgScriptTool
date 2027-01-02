@@ -262,6 +262,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
   const mapIdRef = useRef<number | null>(null);
   const [mapFilter, setMapFilter] = useWorkspaceValue<string>(projectRoot,'canvasMapQuery','');
   const [eventFilter, setEventFilter] = useWorkspaceValue<string>(projectRoot,'canvasEventQuery','');
+  const [arrange,setArrange]=useState(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [detail, setDetail] = useState<EventDetail | null>(null);
@@ -1051,6 +1052,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
   return (
     <div className="event-canvas flex h-full min-h-0 flex-col bg-background text-foreground">
       <header className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b border-border bg-card/90 px-4 py-2.5 backdrop-blur-md sm:gap-3">
+        <Button variant="ghost" size="sm" aria-pressed={arrange} onClick={()=>setArrange(!arrange)} title="只改变个人画布布局，不改变游戏坐标">{arrange?'锁定布局':'调整布局'}</Button>
         <Button variant="ghost" size="sm" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" /> 返回事件
         </Button>
@@ -1333,7 +1335,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
           }}
         >
           <ReactFlow
-            nodes={nodes}
+            nodes={arrange?nodes:nodes.map(n=>({...n,draggable:false}))}
             edges={edges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
@@ -1356,7 +1358,7 @@ function EventManagerInner({ onBack, projectRoot, initialMap, onMapChange }: Pro
             panOnScroll
             selectNodesOnDrag={false}
             elementsSelectable
-            nodesDraggable
+            nodesDraggable={arrange}
             nodesConnectable
             elevateNodesOnSelect
             deleteKeyCode={["Backspace", "Delete"]}

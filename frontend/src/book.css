@@ -1,20 +1,16 @@
-.star-body:has(> .book-desk) {
-  background: linear-gradient(175deg,transparent 93%,#ffffff80 93.2% 93.6%,transparent 93.8%), linear-gradient(157deg, transparent 72%, #86bfdd47 72.1%), linear-gradient(172deg, transparent 88%, #669ace38 88.1%), #e5f2f9;
-}
-.dark .star-body:has(> .book-desk) { background: var(--background); }
-.star-top > nav button[aria-current] { border-image:linear-gradient(90deg,#147adf 88%,#ffc333 88%) 1; }
+.star-body:has(> .book-desk) { background:var(--background); }
 @media(max-width:1080px){.star-top > nav button svg{display:none}}
-.book-desk { width: min(93%, 1520px); margin: auto; height: 96%; display:flex; flex-direction:column; }
+.book-desk { width:100%; margin:auto; height:100%; display:flex; flex-direction:column; }
 .book-path, .book-controls, .book-switch, .book-path button, .book-controls button, .book-controls label, .book-pages, .book-sheet footer, .book-line { display:flex; align-items:center; gap:8px; }
 .book-desk button { min-height:44px; padding:0 12px; cursor:pointer; }
 .book-desk button:hover:not(:disabled) { background:var(--accent);color:var(--accent-foreground); }
-.book-path { min-height:68px; gap:4px; }
+.book-path { min-height:54px; padding-inline:18px; gap:8px; background:var(--card); border-bottom:1px solid var(--border) }
 .book-path h1, .book-path .path-name { font-size:20px; font-weight:700; min-width:0; }
 .path-name span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .path-name svg, .book-canvas { flex:none; }
 .book-path i { color:var(--muted-foreground); }
 .book-path .book-canvas, .book-switch { margin-left:auto; }
-.book-sheet { display:flex; flex-direction:column; flex:1; min-height:0; background:var(--card); border-top:3px solid var(--foreground); border-radius:4px; overflow:hidden; }
+.book-sheet { display:flex; flex-direction:column; flex:1; min-height:0; background:var(--card); width:min(95%,1080px);margin:22px auto; border:1px solid var(--border); border-radius:9px; overflow:hidden; }
 .book-controls, .book-pages, .book-sheet footer { padding:6px 16px; background:color-mix(in srgb,var(--muted) 64%,var(--card)); border-bottom:1px solid var(--border); }
 .book-controls label { background:var(--card); border:1px solid var(--border); height:44px; padding:0 12px; border-radius:4px; }
 .book-controls input { width:clamp(145px,19vw,360px); background:none; }

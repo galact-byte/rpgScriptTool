@@ -1,50 +1,24 @@
 :root:not(.dark) {
-  --primary: #116491;
-  --primary-hover: #145679;
-  --accent: #deeffb;
-  --accent-foreground: #184b70;
-  --background: #edf5fb;
-  --muted: #ebf3fa;
-  --muted-foreground: #526881;
-  --border: #d8e5ef;
+  --primary: #236b92;
+  --primary-hover: #185170;
+  --accent: #ecf5fa;
+  --accent-foreground: #185170;
+  --background: #f3f6fa;
+  --muted: #ecf3f8;
+  --foreground: #1e2a38;
+  --muted-foreground: #4f6276;
+  --border: #e2eaf2;
 }
-.star-shell {
-  --bar: 64px;
-  height: 100%;
-  color: var(--foreground);
-  background:
-    radial-gradient(
-      ellipse at 82% 0,
-      color-mix(in srgb, var(--primary) 11%, transparent),
-      transparent 64%
-    ),
-    var(--background);
-}
-.star-top,
-.star-top > nav,
 .star-dialog header,
 .star-tools,
 .star-row,
 .book-line,
 .book-line form,
-.book-remove,
-.star-maps {
+.book-remove {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.star-top {
-  height: var(--bar);
-  padding: 0 clamp(12px, 3vw, 64px);
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
-}
-.star-top > nav {
-  margin: 0 auto;
-  height: 100%;
-}
-.star-top > button,
-.star-top > nav button,
 .star-dialog button,
 .star-link,
 .star-maps button,
@@ -68,14 +42,7 @@
   cursor: not-allowed;
   opacity: 0.48;
 }
-.star-top > nav button {
-  height: 100%;
-  border-bottom: 3px solid transparent;
-  padding-top: 3px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.star-top > nav button[aria-current],
+
 .star-shell button[aria-pressed="true"],
 .star-dialog button[aria-current="true"],
 .star-top > button:hover,
@@ -89,21 +56,7 @@
   background: var(--accent);
   color: var(--accent-foreground);
 }
-.star-top > nav button[aria-current] {
-  border-color: #efbf46;
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-  padding-inline: 20px;
-}
-.star-top > .book-name {
-  font-size: 16px;
-  font-weight: 700;
-  min-width: 0;
-  max-width: 21vw;
-  justify-content: flex-start;
-}
 .book-name span,
-.book-info small,
-.book-info strong,
 .star-row strong {
   white-space: nowrap;
   overflow: hidden;
@@ -116,41 +69,16 @@
 .star-top kbd,
 .star-row small,
 .star-row span,
-.book-info small,
 .star-tools span {
   font-size: 13px;
   color: var(--muted-foreground);
 }
-.star-body {
-  position: absolute;
-  inset: var(--bar) 0 0;
-  overflow: auto;
-}
-.star-paper {
-  width: min(1100px, 94%);
-  margin: clamp(18px, 4vh, 48px) auto;
-  padding: 24px clamp(18px, 3vw, 48px);
-  background: var(--card);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px #17385509;
-}
-.star-paper h1,
 .star-dialog h2,
 .star-empty h1 {
   font-size: 20px;
   line-height: 1.4;
   font-weight: 700;
   margin-right: auto;
-}
-.star-paper h1 {
-  margin-bottom: 16px;
-  border-left: 5px solid #efbf46;
-  padding-left: 12px;
-}
-.star-maps {
-  overflow: auto;
-  padding-bottom: 12px;
-  white-space: nowrap;
 }
 .star-dialog .star-row,
 .star-row {
@@ -224,14 +152,6 @@
 .book-remove {
   flex-basis: 100%;
   padding: 8px 0;
-}
-.star-dialog .book-info {
-  flex: 1;
-  min-width: 0;
-  align-items: flex-start;
-  flex-direction: column;
-  padding: 12px 8px;
-  gap: 2px;
 }
 .star-dialog summary {
   cursor: pointer;

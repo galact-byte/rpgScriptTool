@@ -5,6 +5,7 @@ import type {
   SystemLists,
   ProjectDataLists,
 } from "../../../bindings/rpgScriptTool/internal/model/models";
+import { gameDataLabel } from './GameDataFields';
 import { BALLOON_ICONS, ROUTE_STEP_LABEL } from "./commandCatalog";
 
 export function named(list: NamedID[] | null | undefined, id: number, fallback: string) {
@@ -26,7 +27,9 @@ export function cmdPreview(
   const p = c.parameters || [];
   switch (c.code) {
     case 101:
-      return String(p[4] ?? "");
+      return [p[4], p[0] && `头像 ${p[0]} #${p[1]}`, ['窗口','暗淡','透明'][Number(p[2])], ['上方','中间','下方'][Number(p[3])]].filter(Boolean).join(' · ');
+    case 105:
+      return `速度 ${p[0]} · ${p[1]?'禁止快进':'允许快进'}`;
     case 401:
     case 405:
     case 108:
@@ -42,9 +45,9 @@ export function cmdPreview(
     case 111: {
       const t = Number(p[0] ?? 0);
       if (t === 12) return `脚本: ${p[1] ?? ""}`;
-      if (t === 0) return `${named(sys?.switches, Number(p[1] ?? 1), "开关")} ${p[2] === 0 ? "ON" : "OFF"}`;
-      if (t === 1) return `${named(sys?.variables, Number(p[1] ?? 1), "变量")}`;
-      if (t === 2) return `独立开关 ${p[1] ?? "A"}`;
+      if (t === 0) return `${named(sys?.switches, Number(p[1] ?? 1), "开关")} ${p[2] === 0 ? "开启" : "关闭"}`;
+      if (t === 1) return `${named(sys?.variables, Number(p[1] ?? 1), "变量")} ${['＝','≥','≤','＞','＜','≠'][Number(p[4])] ?? '?'} ${p[2]===1?'变量 #':''}${p[3]}`;
+      if (t === 2) return `独立开关 ${p[1] ?? "A"} ${p[2]===0?'开启':'关闭'}`;
       return JSON.stringify(p);
     }
     case 117: {
@@ -53,11 +56,14 @@ export function cmdPreview(
       return ce ? `#${id} ${ce.name}` : `公共事件 #${id}`;
     }
     case 121:
-      return `开关 ${p[0]}..${p[1]} ${p[2] === 0 ? "ON" : "OFF"}`;
-    case 122:
-      return `变量 ${p[0]}..${p[1]}`;
+      return `开关 ${p[0]===p[1]?p[0]:`${p[0]}–${p[1]}`} ${p[2] === 0 ? "开启" : "关闭"}`;
+    case 122: {
+      const op=['设为','加上','减去','乘以','除以','取余'][Number(p[2])];
+      const value=p[3]===3 ? gameDataLabel(p.slice(4)) : [String(p[4]),`变量 #${p[4]}`,`随机数 ${p[4]}～${p[5]}`,'',`脚本 ${p[4]}`][Number(p[3])];
+      return op && value ? `变量 ${p[0]===p[1]?p[0]:`${p[0]}–${p[1]}`} ${op} ${value}` : JSON.stringify(p);
+    }
     case 123:
-      return `独立开关 ${p[0]} ${p[1] === 0 ? "ON" : "OFF"}`;
+      return `独立开关 ${p[0]} ${p[1] === 0 ? "开启" : "关闭"}`;
     case 125: {
       const sign = Number(p[0]) === 1 ? "-" : "+";
       return `金钱 ${sign}${p[2] ?? 0}`;
@@ -83,10 +89,10 @@ export function cmdPreview(
     }
     case 205: {
       const char = Number(p[0] ?? -1);
-      const route = p[1] as { list?: unknown[]; wait?: boolean; repeat?: boolean } | undefined;
+      const route = p[1] as { list?: unknown[]; wait?: boolean; repeat?: boolean; skippable?: boolean } | undefined;
       const n = (route?.list || []).filter((s: any) => s && s.code !== 0).length;
       const who = char === -1 ? "玩家" : char === 0 ? "本事件" : `事件${char}`;
-      return `${who} · ${n} 步${route?.wait ? " · 等待" : ""}${route?.repeat ? " · 重复" : ""}`;
+      return `${who} · ${n} 步${route?.wait ? " · 等待" : ""}${route?.repeat ? " · 重复" : ""}${route?.skippable ? " · 无视阻碍" : ""}`;
     }
     case 505: {
       const step = p[0] as { code?: number; parameters?: unknown[] } | undefined;

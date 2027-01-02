@@ -8,14 +8,18 @@ import { parameter } from './HypParameter';
 import { useWorkspaceValue } from '../../hooks/useWorkspaceValue';
 import { draftFrame, hasDraft, rememberPreview } from './useEventDraft';
 
+import { describe, type Atlas } from '../../lib/journey';
+
 type Props = {
+  atlas?:Atlas;
   root: string; maps: NamedID[]; map: number; events: MapEventTile[]; recent?: number;
   select: (map: number, event?: number) => void;
   edit: (detail: EventDetail, page: number, line: number, direct: boolean) => void;
+  result:(event:number,page:number)=>void;
   canvas: () => void; version: number; editing: boolean;
 };
 
-export function EventBook({ root, maps, map, events, recent, select, edit, canvas, version, editing }: Props) {
+export function EventBook({ atlas, root, maps, map, events, recent, select, edit, canvas, version, editing, result }: Props) {
   const event = events.find(e => e.eventId === recent) ?? events[0];
   const id = event?.eventId;
   const picker = useRef<HTMLDialogElement>(null);
@@ -52,6 +56,11 @@ export function EventBook({ root, maps, map, events, recent, select, edit, canva
     if (!`${label} ${readable} ${source}`.toLowerCase().includes(query.trim().toLowerCase())) return [];
     return [{ i, c, label, source, text: raw ? source : readable || source }];
   });
+  const effects=rows.flatMap(({i,c,text})=>{
+    if (![402,403,111,411,117,121,122,125,126,201,302,605,355,108].includes(c.code))return [];
+    const effect=describe({code:c.code,indent:c.indent||0,parameters:c.parameters||[]},atlas,id=>maps.find(m=>m.id===id)?.name||`地图 #${id}`);
+    return effect?[{i,effect:[111,355,108].includes(c.code)?text:effect,depth:c.indent||0}]:[];
+  });
   const current = rows.find(r => r.i === line) ?? rows[0];
   useEffect(() => {
     if (!disk || editing) return;
@@ -67,10 +76,12 @@ export function EventBook({ root, maps, map, events, recent, select, edit, canva
       <button className="path-name" onClick={openPicker} aria-label="选择地图或事件" title="选择地图或事件"><MapPinned size={19}/><span>{name}</span><ChevronDown size={16}/></button>
       {event && <><i>/</i><button className="path-name" title="切换事件" onClick={openPicker}><span>{detail?.name || event.name || `事件 #${id}`}</span><ChevronDown size={16}/></button></>}
       {id && hasDraft(root,map,id) && <small>已暂存</small>}
+      <button className="book-canvas" disabled={!disk} title="查看工程中已保存的事件结果" onClick={()=>disk&&result(disk.eventId,page)}>看结果</button>
       <button className="book-canvas" onClick={canvas}>事件画布<ChevronRight size={16}/></button>
     </header>
-    <section className="book-sheet">
+    <section className="book-sheet event-reader">
       <div className="book-controls">
+        <strong>第 {page+1} 页</strong>
         <button className="book-primary" disabled={!detail} onClick={() => disk && edit(disk,page,current?.i ?? 0,false)}><Pencil size={15}/>编辑事件</button>
         <label><Search size={16}/><input placeholder="在事件中查找" value={query} onChange={e=>search(e.target.value)}/></label>
         <small>{rows.length} 条</small>
@@ -79,6 +90,9 @@ export function EventBook({ root, maps, map, events, recent, select, edit, canva
       {(detail?.pages?.length ?? 0)>1 && <div className="book-pages">{detail!.pages!.map((_,i)=><button key={i} aria-pressed={page===i} onClick={()=>{setPage(i);setLine(0);search('');if(disk)rememberPreview(root,disk,i,0)}}>第 {i+1} 页</button>)}</div>}
       <div className="book-lines" key={`${map}:${id}:${page}`}>
         {error ? <p role="alert">{error}<button onClick={()=>refresh(n=>n+1)}>重新读取</button></p> : !event ? <p>当前地图没有事件。<button onClick={openPicker}>切换地图</button></p> : !detail ? <p>读取事件中…</p> : !rows.length && <p>{query ? '本页没有匹配的指令。' : '本页还没有指令。'}</p>}
+        {!raw&&!query&&effects.length>0&&<details open className="script-outline"><summary>选项、条件与可能结果 · {effects.length} 处</summary>
+          <div>{effects.map(({i,effect,depth})=><button key={i} style={{paddingLeft:12+Math.min(depth,5)*14}} onClick={()=>{setLine(i);document.querySelector(`[data-preview-line="${i}"]`)?.scrollIntoView({block:'nearest'})}}><small>第 {i+1} 行</small>{effect}</button>)}</div>
+        </details>}
         {rows.map(({i,c,label,text})=><div key={i} data-preview-line={i} className="book-line" aria-current={current?.i===i}>
           <button className="book-command" onClick={()=>{setLine(i);if(disk)rememberPreview(root,disk,page,i)}} onDoubleClick={()=>disk && edit(disk,page,i,c.code!==505)} onKeyDown={e=>{if(e.key==='Enter' && disk)edit(disk,page,i,c.code!==505)}}>
             <small>{String(i+1).padStart(2,'0')}</small><b data-code={c.code} style={{paddingLeft:Math.min(5,c.indent||0)*10}}>{c.code===111?<GitBranch size={15}/>:c.code===355||c.code===655?<Code size={15}/>:c.code===108||c.code===408?<FileText size={15}/>:<MessageSquare size={15}/>}{label}</b><span>{text}</span>
@@ -86,7 +100,7 @@ export function EventBook({ root, maps, map, events, recent, select, edit, canva
           {current?.i===i && <button className="book-edit" onClick={()=>disk && edit(disk,page,i,c.code!==505)}>编辑</button>}
         </div>)}
       </div>
-      {current && <footer><Code size={16}/><span>第 {current.i+1} 行</span><code>{current.source}</code><small>双击或 Enter 编辑</small></footer>}
+      {current && <footer><Code size={16}/><span>第 {current.i+1} 行</span><details key={current.i}><summary>原始参数</summary><code>{current.source}</code></details><small>双击或 Enter 编辑</small></footer>}
     </section>
     <dialog ref={picker} className="star-dialog book-picker" aria-label="地图与事件">
       <header><Search size={18}/><input placeholder="搜索地图或事件" value={filter} onChange={e=>setFilter(e.target.value)}/><button aria-label="关闭" onClick={()=>picker.current?.close()}><X size={18}/></button></header>

@@ -26,6 +26,7 @@ export const action: Record<string, string> = {
 };
 import { readView, writeView } from '../hooks/useWorkspaceValue';
 
+const relationKey=(c:VariableCall)=>JSON.stringify([c.sourceType,c.mapId,c.eventId,c.filePath]);
 export function RelationMap({
   projectRoot, calls: all, scope, page, controls,
   focus,
@@ -43,6 +44,22 @@ export function RelationMap({
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [label, setLabel] = useState('');
+  const [map,filterMap]=useState(0);
+  const maps=useMemo(()=>new Map(all.filter(c=>c.sourceType==='map').map(c=>[c.mapId,c.mapName])),[all]);
+  const [mode,modeTo]=useState('全部');
+  const [depth,depthTo]=useState('本页全图');
+  const [term,search]=useState('');
+  const [list,toggle]=useState(false);
+  const visible=useMemo(()=>{
+    const q=term.trim().toLowerCase();
+    const matches=all.filter(c=>(!map||c.sourceType==='map'&&c.mapId===map)&&(!focus||c.variable===focus)&&(!q||`${sourceTitle(c)} ${c.variable}`.toLowerCase().includes(q))&&(mode==='全部'||(mode==='判断'?['condition','te_switch']:['script_set','script_add']).includes(c.kind)));
+    if(!matches.length||depth==='本页全图')return matches;
+    const pivot=matches[0].variable;
+    const first=matches.filter(c=>c.variable===pivot);
+    if(depth==='一跳')return first;
+    const neighbors=new Set(first.map(relationKey));
+    return matches.filter(c=>neighbors.has(relationKey(c)));
+  },[all,term,mode,depth,focus,map]);
   const graph = useMemo(() => {
     const dots = new Map<string, Dot>();
     function dot(id: string, title: string, call?: VariableCall) {
@@ -52,17 +69,18 @@ export function RelationMap({
       return d;
     }
     const edges = new Map<string,{source:Dot;target:Dot;count:number}>();
-    for (const c of all) {
-      if (focus && c.variable !== focus) continue;
-      const source=dot('v:'+c.variable,c.variable);
-      const target=dot(JSON.stringify([c.sourceType,c.mapId,c.eventId,c.filePath]),sourceTitle(c),c);
+    for (const c of visible) {
+      const variable=dot('v:'+c.variable,c.variable);
+      const event=dot(relationKey(c),sourceTitle(c),c);
+      const write=['script_set','script_add'].includes(c.kind);
+      const [source,target]=write?[event,variable]:[variable,event];
       const key=JSON.stringify([source.id,target.id]);
       const edge=edges.get(key);
       if(edge) edge.count++;
       else edges.set(key,{source,target,count:1});
     }
     return {nodes:[...dots.values()],links:[...edges.values()]};
-  }, [all, focus]);
+  }, [visible]);
   const reset = useRef(() => {});
   useEffect(() => {
     const el = svg.current;
@@ -121,7 +139,7 @@ export function RelationMap({
       .force("avoid", forceCollide<Dot>().radius(n => Math.max(56, Math.min(105, n.title.length * 7 + 12))))
       .force("links", forceLink<Dot, (typeof graph.links)[number]>(graph.links).distance(160))
       .on("tick", draw);
-    const key = 'star.graph.v1:' + JSON.stringify([projectRoot,focus,scope,page]);
+    const key = 'star.graph.v1:' + JSON.stringify([projectRoot,focus,scope,page,...(map||term||mode!=='全部'||depth!=='本页全图'?[map,term,mode,depth]:[])]);
     const save = () => writeView(key, autoFit ? null : [x,y,z]);
     let timer: number | undefined;
     const schedule = () => { clearTimeout(timer); timer = window.setTimeout(save,180); };
@@ -213,7 +231,7 @@ export function RelationMap({
       el.onpointerdown = el.onpointermove = el.onpointerup = el.onpointercancel = null;
       el.removeEventListener("wheel", wheel);
     };
-  }, [graph,projectRoot,focus,scope,page]);
+  }, [graph,projectRoot,focus,scope,page,mode,term,depth,map]);
   function highlight(node?: Dot) {
     const el=svg.current;
     if (!el) return;
@@ -230,17 +248,34 @@ export function RelationMap({
   }
   const activate = (n: Dot) => (n.call ? jump(n.call) : choose(n.title));
   return (
-    <section className="star-graph">
+    <section className="star-graph connection-chart">
       <div className="star-tools">
-        {controls}
+        <h1>关系脉络</h1>{controls}
+        {!!maps.size&&<select aria-label="筛选地图" value={map} onChange={e=>filterMap(Number(e.target.value))}><option value="0">全部地图</option>{[...maps].map(([id,name])=><option key={id} value={id}>{name||id}</option>)}</select>}
+        <select aria-label="关系类型" value={mode} onChange={e=>modeTo(e.target.value)}>{['全部','判断','写入'].map(v=><option key={v}>{v}</option>)}</select>
+        <select aria-label="从首个匹配变量展开" value={depth} onChange={e=>depthTo(e.target.value)}>{['本页全图','一跳','两跳'].map(v=><option key={v}>{v}</option>)}</select>
+        <input className="relation-query" placeholder="找地点或变量" value={term} onChange={e=>search(e.target.value)}/>
+        <button aria-pressed={list} onClick={()=>toggle(!list)}>关系列表 · {visible.length}</button>
         {!!graph.nodes.length && <button onClick={() => reset.current()}>复位</button>}
       </div>
+      {list&&<aside className="relation-panel">{visible.map((c,i)=><button key={i} onClick={()=>jump(c)}><strong>{c.variable} · {action[c.kind]||c.kind}</strong><br/>{sourceTitle(c)} · 第 {c.lineNo} 行</button>)}{!visible.length&&'没有符合条件的关系'}</aside>}
+      <aside className="graph-inspector">
+        <small>当前视图 · {visible.length} 处引用</small>
+        {(term||map!==0||mode!=='全部'||depth!=='本页全图')&&<button className="clear-filter" onClick={()=>{search('');filterMap(0);modeTo('全部');depthTo('本页全图')}}>清除筛选</button>}
+        <h2>{focus||visible[0]?.variable||'暂无关系'}</h2>
+        <p>按同一变量的写入、判断与读取整理，不代表必然触发。</p>
+        {visible[0]&&<button className="primary-link" onClick={()=>jump(visible[0])}>查看引用位置</button>}
+        {['写入','判断','读取'].map((kind,i)=>{
+          const rows=visible.filter(c=>(['script_set','script_add'].includes(c.kind)?0:['condition','te_switch'].includes(c.kind)?1:2)===i);
+          return rows.length?<section key={kind}><h3>{kind} · {rows.length}</h3>{rows.slice(0,8).map((c,j)=><button key={j} onClick={()=>jump(c)}>{sourceTitle(c)}<small>{c.variable} · {action[c.kind]||c.kind} {c.value}</small></button>)}{rows.length>8&&<button onClick={()=>toggle(true)}>查看全部关系</button>}</section>:null;
+        })}
+      </aside>
       {label && <output className="relation-label">{label}</output>}
-      {!graph.nodes.length && <p>没有找到引用，请检查工程扫描结果。</p>}
+      {!graph.nodes.length && <p>{all.length?'当前筛选下没有引用。':'没有可显示的插件变量引用，请检查扫描结果。'}</p>}
       <svg ref={svg} aria-label="变量与来源关系图">
         <g>
           {graph.links.map(({count,source,target}) => (
-            <line key={JSON.stringify([source.id,target.id])} data-count={count} style={{strokeWidth:1.4+Math.min(4,Math.log2(count))}}>
+            <line className={source.call?'relation-write':'relation-read'} key={JSON.stringify([source.id,target.id])} data-count={count} style={{strokeWidth:1.4+Math.min(4,Math.log2(count))}}>
               <title>{source.title} · {target.title}：{count} 次引用</title>
             </line>
           ))}
@@ -259,10 +294,11 @@ export function RelationMap({
               }}
             >
               <title>{n.title} · 本页 {n.count} 条关系</title>
-              <circle r={7 + Math.min(12, Math.sqrt(n.count) * 2)} />
-              <text textAnchor="middle" y={34}>
-                {n.title.length > 12 ? n.title.slice(0, 11) + '…' : n.title}
+              <rect x="-72" y="-24" width="144" height="48" rx="8"/>
+              <text textAnchor="middle" y={-3}>
+                {n.title.length > 10 ? n.title.slice(0, 9) + '…' : n.title}
               </text>
+              <text textAnchor="middle" y={15}>{n.call?'来源':'变量'} · {n.count} 处</text>
             </g>
           ))}
         </g>
