@@ -70,6 +70,24 @@ export function EventBook({ atlas, root, maps, map, events, recent, select, edit
   const mapList = maps.filter(m => match(`${m.id} ${m.name}`));
   const eventList = events.filter(e => match(`${e.eventId} ${e.name}`));
   function pick(m: number, e?: number) { picker.current?.close(); select(m,e); }
+  function navigatePicker(e: React.KeyboardEvent<HTMLDialogElement>) {
+    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const input = e.currentTarget.querySelector('input');
+    if (!input) return;
+    const fromSearch = e.target === input;
+    if (e.key === 'Enter' && fromSearch) {
+      e.preventDefault();
+      if (!e.repeat && filter.trim()) e.currentTarget.querySelector<HTMLButtonElement>('.star-row')?.click();
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = [input, ...e.currentTarget.querySelectorAll<HTMLButtonElement>('.star-row')];
+    const index = items.findIndex(item => item === e.target);
+    if (index < 0) return;
+    e.preventDefault();
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    items[(index + step + items.length) % items.length].focus();
+  }
   function openPicker() { setFilter(''); picker.current?.showModal(); picker.current?.querySelector('input')?.focus(); }
   return <main className="book-desk">
     <header className="book-path">
@@ -102,7 +120,7 @@ export function EventBook({ atlas, root, maps, map, events, recent, select, edit
       </div>
       {current && <footer><Code size={16}/><span>第 {current.i+1} 行</span><details key={current.i}><summary>原始参数</summary><code>{current.source}</code></details><small>双击或 Enter 编辑</small></footer>}
     </section>
-    <dialog ref={picker} className="star-dialog book-picker" aria-label="地图与事件">
+    <dialog ref={picker} onKeyDown={navigatePicker} className="star-dialog book-picker" aria-label="地图与事件">
       <header><Search size={18}/><input placeholder="搜索地图或事件" value={filter} onChange={e=>setFilter(e.target.value)}/><button aria-label="关闭" onClick={()=>picker.current?.close()}><X size={18}/></button></header>
       {!mapList.length && !eventList.length && <p>没有匹配的地图或事件</p>}
       <div className="book-columns"><section><h3>地图</h3>{mapList.map(m=><button key={m.id} className="star-row" aria-current={m.id===map} onClick={()=>pick(m.id)}><small>#{m.id}</small><strong>{m.name || '未命名地图'}</strong></button>)}</section>

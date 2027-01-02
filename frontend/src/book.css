@@ -38,6 +38,7 @@
 .book-sheet footer { min-height:48px; white-space:nowrap; gap:16px; }
 .book-sheet footer code { overflow:hidden; text-overflow:ellipsis; flex:1; }
 .book-desk .book-picker { width:min(760px,90vw); }
+.book-picker .star-row:focus-visible { outline:2px solid var(--primary); outline-offset:-2px; }
 .book-columns { display:grid; grid-template-columns: 2fr 3fr; }
 .book-columns section { min-width:0; max-height:55vh; overflow:auto; }
 .book-columns section+section { border-left:1px solid var(--border); }
